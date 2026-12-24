@@ -11,13 +11,31 @@ button{background:var(--main);color:#fff}button:active{transform:scale(.96)}butt
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;padding:6px;background:var(--card)}
 polygon{stroke:var(--bg);stroke-width:3;cursor:pointer;transition:fill .8s}svg{width:100%}text{fill:#fff;font-size:13px;pointer-events:none;text-anchor:middle}
 </style></head><body><main id="app"></main>
+<script src="map.js"></script>
 <script>
-const app=document.getElementById('app'),KEY='rais2';let s=null,tab=0,sel=0;
+const app=document.getElementById('app'),KEY='rais3';let s=null,tab=0,sel=0;
 try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 const clamp=v=>Math.max(0,Math.min(100,Math.round(v))),pick=a=>a[Math.random()*a.length|0],N=n=>Math.round(n).toLocaleString('ar-EG');
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
 const names={happy:'الرضا',stab:'الاستقرار',eco:'الاقتصاد',army:'الجيش',rel:'العلاقات'};
-const P=[['الشمال','20,20 130,10 145,100 40,120',80,65],['العاصمة','130,10 250,25 235,115 145,100',190,62],['الساحل','250,25 345,40 330,140 235,115',290,80],['الغرب','40,120 145,100 155,210 25,195',90,160],['الوسط','145,100 235,115 250,200 155,210',195,160],['الجنوب','235,115 330,140 320,225 250,200',283,175]];
+let pick_c=null,V=null;
+const CC=n=>MAP.map((m,i)=>i).filter(i=>MAP[i][0]==n),PN=i=>MAP[i][1];
+function inside(r,x,y){let c=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)if((r[i+1]>y)!=(r[j+1]>y)&&x<(r[j]-r[i])*(y-r[i+1])/(r[j+1]-r[i+1])+r[i])c=!c;return c}
+function worldMap(cv,ids,color,tap){const g=cv.getContext('2d'),W=cv.width,H=cv.height;
+const fit=l=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;l.forEach(i=>{const r=MAP[i][2][0];for(let k=0;k<r.length;k+=2){a=Math.min(a,r[k]);c=Math.max(c,r[k]);b=Math.min(b,r[k+1]);d=Math.max(d,r[k+1])}});const z=Math.min(W/(c-a||1),H/(d-b||1))*.95;return{z,x:W/2-(a+c)/2*z,y:H/2-(b+d)/2*z}};
+const key=ids?s.cc:'world';if(!V||V.key!=key)V={...fit(ids||MAP.map((m,i)=>i)),key};
+const list=ids||MAP.map((m,i)=>i);
+const paint=()=>{if(!g)return;g.fillStyle='#0a1420';g.fillRect(0,0,W,H);g.save();g.translate(V.x,V.y);g.scale(V.z,V.z);g.lineWidth=.8/V.z;g.strokeStyle='#0a1420';
+for(const i of list){g.beginPath();for(const r of MAP[i][2]){g.moveTo(r[0],r[1]);for(let k=2;k<r.length;k+=2)g.lineTo(r[k],r[k+1]);g.closePath()}g.fillStyle=color(i);g.fill();g.stroke()}g.restore()};
+const pts=new Map();let moved=0;
+const pos=e=>{const q=cv.getBoundingClientRect();return[(e.clientX-q.left)*W/(q.width||W),(e.clientY-q.top)*H/(q.height||H)]};
+const zoom=(f,x,y)=>{V.x=x-(x-V.x)*f;V.y=y-(y-V.y)*f;V.z*=f};
+cv.onpointerdown=e=>{cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);if(!pts.size)moved=0;pts.set(e.pointerId,pos(e))};
+cv.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;const n=pos(e);if(pts.size==1){V.x+=n[0]-o[0];V.y+=n[1]-o[1]}else{const t=[...pts].find(p=>p[0]!=e.pointerId)[1],d0=Math.hypot(o[0]-t[0],o[1]-t[1]),d1=Math.hypot(n[0]-t[0],n[1]-t[1]);if(d0)zoom(d1/d0,t[0],t[1]);moved=99}moved+=Math.abs(n[0]-o[0])+Math.abs(n[1]-o[1]);pts.set(e.pointerId,n);paint()};
+cv.onpointercancel=e=>pts.delete(e.pointerId);
+cv.onpointerup=e=>{pts.delete(e.pointerId);if(moved>10||pts.size)return;const[x,y]=pos(e),X=(x-V.x)/V.z,Y=(y-V.y)/V.z,i=list.find(i=>MAP[i][2].some(r=>inside(r,X,Y)));if(i!=null)tap(i)};
+paint()}
+const canvas='<canvas id="cv" width="720" height="560" style="width:100%;touch-action:none;border-radius:10px"></canvas>';
 const ROLES=[['💰','الاقتصاد','eco'],['🛡️','الدفاع','army'],['🌍','الخارجية','rel'],['⚖️','الداخلية','stab']];
 const NM=['سامي','ليلى','كريم','هدى','طارق','منى','ياسر','نور','عادل','سلمى'],FACE=['👨‍💼','👩‍💼','🧔','👩‍🏫','👨‍⚖️'];
 const minister=()=>({n:pick(NM),f:pick(FACE),skill:1+(Math.random()*5|0),loy:40+(Math.random()*55|0)});
@@ -35,8 +53,10 @@ const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
 const fx=o=>{for(const k in o)s[k]=k=='money'?s[k]+o[k]:clamp(s[k]+o[k])};
 const people=d=>s.cls=s.cls.map((v,i)=>clamp(v+d[i]));
 const net=()=>Math.round(s.tax*(2+s.eco/10)+avg(s.prov)*s.lvl.reduce((a,b)=>a+b,0)/10-s.army*2-LAWS.reduce((t,l,i)=>t+(s.laws[i]?l[1]:0),0));
-function start(){app.innerHTML=`<section><h1>🏛️ رئيس الدولة</h1><input id="nm" maxlength="30" placeholder="اسم دولتك"><select id="gv"><option>جمهورية</option><option>برلمانية</option><option>ملكية</option></select><button id="go">أسّس الدولة</button></section>`;
-go.onclick=()=>{s={name:nm.value.trim()||'دولتي',gov:gv.value,m:0,money:1500,stab:65,eco:40,army:35,rel:50,tax:20,cls:[55,55,55,55],prov:[50,60,55,45,50,45],lvl:[0,0,0,0,0,0],laws:LAWS.map(()=>0),min:ROLES.map(minister),ev:null,news:'قامت الدولة اليوم.'};tab=0;save();draw()}}
+function start(){app.innerHTML=`<section><h1>🏛️ رئيس الدولة</h1><input id="nm" maxlength="30" placeholder="اسم دولتك (اختياري)"><select id="gv"><option>جمهورية</option><option>برلمانية</option><option>ملكية</option></select><p>اضغط على دولتك. كبّر بإصبعين.</p>${canvas}<h3 id="cn"></h3><button id="go" ${pick_c?'':'disabled'}>احكم الدولة</button></section>`;
+const hue=n=>[...n].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)%360;
+const show=()=>{cn.textContent=pick_c||'';go.disabled=!pick_c;worldMap(document.getElementById('cv'),null,i=>MAP[i][0]==pick_c?'#e0b04a':`hsl(${hue(MAP[i][0])},35%,38%)`,i=>{pick_c=MAP[i][0];show()})};show();
+go.onclick=()=>{const n=CC(pick_c).length;s={cc:pick_c,name:nm.value.trim()||pick_c,gov:gv.value,m:0,money:1500,stab:65,eco:40,army:35,rel:50,tax:20,cls:[55,55,55,55],prov:Array.from({length:n},()=>45+(Math.random()*20|0)),lvl:Array(n).fill(0),laws:LAWS.map(()=>0),min:ROLES.map(minister),ev:null,news:'توليت الحكم اليوم.'};tab=0;sel=0;V=null;save();draw()}}
 function turn(){s.m++;s.money+=net();
 s.min.forEach((m,i)=>{const k=ROLES[i][2];if(s.m%2==0)fx({[k]:m.skill-3});m.loy=clamp(m.loy+(s.stab>50?1:-2));if(m.loy<25&&Math.random()<.3){s.money-=150;s.news=`${m.n} اختلس من الخزينة!`}});
 LAWS.forEach((l,i)=>{if(s.laws[i])fx(l[3])});
@@ -45,21 +65,22 @@ s.prov=s.prov.map((v,i)=>clamp(v+(avg(s.cls)-v)/8+s.lvl[i]-1));
 fx({stab:(avg(s.cls)-50)/8+(s.army<20?-3:0)});
 if(s.gov!='ملكية'&&s.m%48==0){if(avg(s.cls)<50)return end('🗳️ خسرت الانتخابات');s.news='🎉 فزت بالانتخابات.'}
 if(Math.random()<.5)s.ev=Math.random()*E.length|0;save();draw()}
-function end(t){app.innerHTML=`<section><h1>${t}</h1><p>حكمت ${N(s.m)} شهراً.</p><button id="again">دولة جديدة</button></section>`;again.onclick=()=>{s=null;save();start()}}
+function end(t){app.innerHTML=`<section><h1>${t}</h1><p>حكمت ${N(s.m)} شهراً.</p><button id="again">دولة جديدة</button></section>`;again.onclick=()=>{s=null;pick_c=null;V=null;save();start()}}
 const bar=(l,v)=>`<div>${l} ${N(v)}<div class="bar"><i style="width:${v}%"></i></div></div>`;
 const btn=(a,t,c='',d=false)=>`<button data-a="${a}" class="${c}" ${d?'disabled':''}>${t}</button>`;
 function draw(){if(!s)return start();if(s.stab<=0)return end('💥 انقلاب أطاح بك');if(s.money<-1000)return end('💸 أفلست الدولة');
 let h=`<section><h2 id="title"></h2>${s.gov} · الشهر ${N(s.m)}<br>💰 ${N(s.money)} (${net()>=0?'+':''}${N(net())} شهرياً)<br>📰 <span id="news"></span></section>`;
 if(s.ev!=null)h+=`<section><h2>${E[s.ev][0]}</h2>${E[s.ev][1].map((c,i)=>btn('ev:'+i,c[0])).join('')}</section>`;
-else if(tab==0){h+=`<section><svg viewBox="0 0 370 235">${P.map((p,i)=>`<polygon data-a="pv:${i}" points="${p[1]}" fill="hsl(${s.prov[i]*1.2},55%,${i==sel?48:32}%)"/><text x="${p[2]}" y="${p[3]}">${p[0]}</text><text x="${p[2]}" y="${p[3]+20}">${'🏭'.repeat(s.lvl[i])||'🏘️'}</text>`).join('')}</svg>${bar(P[sel][0],s.prov[sel])}${btn('build',`طوّر الإقليم (${N(400)})`,'',s.money<400||s.lvl[sel]>=3)}</section><section>${Object.keys(names).map(k=>bar(names[k],k=='happy'?avg(s.cls):s[k])).join('')}</section>`}
+else if(tab==0){h+=`<section>${canvas}${bar(PN(CC(s.cc)[sel]),s.prov[sel])}${btn('build',`طوّر المحافظة (${N(400)}) · المستوى ${N(s.lvl[sel])}`,'',s.money<400||s.lvl[sel]>=3)}</section><section>${Object.keys(names).map(k=>bar(names[k],k=='happy'?avg(s.cls):s[k])).join('')}</section>`}
 else if(tab==1)h+=s.min.map((m,i)=>`<section class="row"><span class="face">${m.f}</span><div><b>${ROLES[i][0]} ${m.n}</b><br>وزير ${ROLES[i][1]} · كفاءة ${'★'.repeat(m.skill)}${bar('الولاء',m.loy)}${btn('fire:'+i,'أقِله (١٠٠)','off',s.money<100)}</div></section>`).join('');
 else if(tab==2)h+=C.map((c,i)=>`<section class="row"><span class="face">${c[0]}</span><div>${bar(c[1],s.cls[i])}<small>«${s.cls[i]<45?c[2]:s.cls[i]<70?'الأمور مقبولة.':'يحيا الرئيس!'}»</small></div></section>`).join('');
 else h+=`<section>الضرائب ${N(s.tax)}٪<input type="range" id="tax" min="5" max="50" value="${s.tax}"></section><section><h3>القوانين</h3>${LAWS.map((l,i)=>btn('law:'+i,(s.laws[i]?'✅ ':'⬜ ')+l[0]+' · '+(l[1]>0?'تكلفة '+N(l[1]):l[1]<0?'دخل '+N(-l[1]):'مجاني'),s.laws[i]?'':'off')).join('')}</section>`;
 h+=`${s.ev==null?btn('next','⏭️ الشهر التالي'):''}<nav>${['🗺️ الخريطة','👔 الوزراء','👥 الشعب','📜 القوانين'].map((t,i)=>btn('tab:'+i,t,i==tab?'':'off')).join('')}</nav>`;
 app.innerHTML=h;title.textContent=s.name;news.textContent=s.news;
+const cv=document.getElementById('cv');if(cv){const ids=CC(s.cc);worldMap(cv,ids,i=>{const k=ids.indexOf(i);return`hsl(${s.prov[k]*1.2},60%,${k==sel?65:35}%)`},i=>{sel=ids.indexOf(i);draw()})}
 const r=document.getElementById('tax');if(r)r.onchange=()=>{s.tax=+r.value;save();draw()};
 app.querySelectorAll('[data-a]').forEach(e=>e.onclick=()=>act(...e.getAttribute('data-a').split(':')))}
-function act(a,i){i=+i;if(a=='next')return turn();if(a=='tab')tab=i;if(a=='pv')sel=i;
+function act(a,i){i=+i;if(a=='next')return turn();if(a=='tab')tab=i;
 if(a=='build'){s.money-=400;s.lvl[sel]++;fx({eco:4});s.prov[sel]=clamp(s.prov[sel]+10)}
 if(a=='fire'){s.money-=100;s.min[i]=minister()}
 if(a=='law'){s.laws[i]^=1;people(LAWS[i][2].map(v=>s.laws[i]?v:-v))}
