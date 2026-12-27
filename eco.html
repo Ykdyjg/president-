@@ -1,0 +1,166 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>رئيس الدولة</title>
+<style>
+:root{--bg:#0e1b2a;--card:#182b40;--ink:#eef3f8;--gold:#e0b04a;--main:#1f8a70;--bad:#c0455a}
+*{box-sizing:border-box}body{margin:auto;max-width:560px;background:var(--bg);color:var(--ink);font-family:system-ui,sans-serif;padding:10px 10px 80px}
+section{background:var(--card);border-radius:14px;padding:12px;margin:10px 0;animation:in .35s}
+@keyframes in{from{opacity:0;transform:translateY(12px)}}@keyframes bob{50%{transform:translateY(-4px)}}
+button,select,input{font:inherit;border-radius:10px;border:0;padding:9px;width:100%;margin:3px 0}
+button{background:var(--main);color:#fff}button:active{transform:scale(.96)}button:disabled{opacity:.4}button.off{background:#40546b}
+.face{font-size:34px;display:inline-block;animation:bob 2s infinite}.row{display:flex;gap:8px;align-items:center}.row>div{flex:1}
+.bar{height:9px;background:#0006;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold);transition:width .8s}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;padding:6px;background:var(--card)}
+polygon{stroke:var(--bg);stroke-width:3;cursor:pointer;transition:fill .8s}svg{width:100%}text{fill:#fff;font-size:13px;pointer-events:none;text-anchor:middle}
+body{background:linear-gradient(180deg,var(--bg),#05080f) fixed}
+section{background:linear-gradient(160deg,var(--card),#0f1b2b);box-shadow:0 6px 18px #0007;border:1px solid #fff1}
+button{background-image:linear-gradient(#fff3,#0000);box-shadow:0 3px 0 #0005}nav{box-shadow:0 -4px 14px #0008;z-index:5}
+.scene{display:block;border-radius:16px;margin-top:8px;box-shadow:0 8px 22px #0009}
+.cl{animation:drift 30s linear infinite}@keyframes drift{from{transform:translateX(-80px)}to{transform:translateX(420px)}}
+.smoke{animation:puff 3s ease-out infinite}@keyframes puff{from{opacity:.8;transform:translateY(0)}to{opacity:0;transform:translateY(-30px)}}
+.walk{animation:walk 9s ease-in-out infinite alternate}@keyframes walk{to{transform:translateX(90px)}}
+.bar i{background:linear-gradient(90deg,#b7791f,#ffd978)}
+</style></head><body><main id="app"></main>
+<script src="map.js"></script>
+<script>
+const app=document.getElementById('app'),KEY='rais8';let s=null,tab=0,sel=0;
+try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+const clamp=v=>Math.max(0,Math.min(100,Math.round(v))),pick=a=>a[Math.random()*a.length|0],N=n=>Math.round(n).toLocaleString('ar-EG');
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
+const names={happy:'الرضا',stab:'الاستقرار',ed:'مستوى التعليم',hl:'مستوى الصحة',army:'قوة الجيش',rel:'العلاقات'};
+let pick_c=null,V=null;
+const CC=n=>MAP.map((m,i)=>i).filter(i=>MAP[i][0]==n),PN=i=>MAP[i][1];
+function inside(r,x,y){let c=false;for(let i=0,j=r.length-2;i<r.length;j=i,i+=2)if((r[i+1]>y)!=(r[j+1]>y)&&x<(r[j]-r[i])*(y-r[i+1])/(r[j+1]-r[i+1])+r[i])c=!c;return c}
+function worldMap(cv,ids,color,tap,focus){const g=cv.getContext('2d'),W=cv.width,H=cv.height;
+const fit=l=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;l.forEach(i=>{const r=MAP[i][2][0];for(let k=0;k<r.length;k+=2){a=Math.min(a,r[k]);c=Math.max(c,r[k]);b=Math.min(b,r[k+1]);d=Math.max(d,r[k+1])}});const z=Math.min(W/(c-a||1),H/(d-b||1))*.95;return{z,x:W/2-(a+c)/2*z,y:H/2-(b+d)/2*z}};
+const key=ids?s.cc:focus?'war':'world';if(!V||V.key!=key)V={...fit(ids||focus||MAP.map((m,i)=>i)),key};
+const list=ids||MAP.map((m,i)=>i);
+const paint=()=>{if(!g)return;g.fillStyle='#0a1420';g.fillRect(0,0,W,H);g.save();g.translate(V.x,V.y);g.scale(V.z,V.z);g.lineWidth=.8/V.z;g.strokeStyle='#0a1420';
+for(const i of list){g.beginPath();for(const r of MAP[i][2]){g.moveTo(r[0],r[1]);for(let k=2;k<r.length;k+=2)g.lineTo(r[k],r[k+1]);g.closePath()}g.fillStyle=color(i);g.fill();g.stroke()}g.restore()};
+const pts=new Map();let moved=0;
+const pos=e=>{const q=cv.getBoundingClientRect();return[(e.clientX-q.left)*W/(q.width||W),(e.clientY-q.top)*H/(q.height||H)]};
+const zoom=(f,x,y)=>{V.x=x-(x-V.x)*f;V.y=y-(y-V.y)*f;V.z*=f};
+cv.onpointerdown=e=>{cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);if(!pts.size)moved=0;pts.set(e.pointerId,pos(e))};
+cv.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;const n=pos(e);if(pts.size==1){V.x+=n[0]-o[0];V.y+=n[1]-o[1]}else{const t=[...pts].find(p=>p[0]!=e.pointerId)[1],d0=Math.hypot(o[0]-t[0],o[1]-t[1]),d1=Math.hypot(n[0]-t[0],n[1]-t[1]);if(d0)zoom(d1/d0,t[0],t[1]);moved=99}moved+=Math.abs(n[0]-o[0])+Math.abs(n[1]-o[1]);pts.set(e.pointerId,n);paint()};
+cv.onpointercancel=e=>pts.delete(e.pointerId);
+cv.onpointerup=e=>{pts.delete(e.pointerId);if(moved>10||pts.size)return;const[x,y]=pos(e),X=(x-V.x)/V.z,Y=(y-V.y)/V.z,i=list.find(i=>MAP[i][2].some(r=>inside(r,X,Y)));if(i!=null)tap(i)};
+paint()}
+const canvas='<canvas id="cv" width="720" height="560" style="width:100%;touch-action:none;border-radius:10px"></canvas>';
+const ROLES=[['💰','الاقتصاد','eco'],['🛡️','الدفاع','army'],['🌍','الخارجية','rel'],['⚖️','الداخلية','stab']];
+const NM=['سامي','ليلى','كريم','هدى','طارق','منى','ياسر','نور','عادل','سلمى'],FACE=['👨‍💼','👩‍💼','🧔','👩‍🏫','👨‍⚖️'];
+const minister=()=>({n:pick(NM),f:pick(FACE),skill:1+(Math.random()*5|0),loy:40+(Math.random()*55|0)});
+const C=[['👷','العمال','الأجور لا تكفي!'],['👨‍🌾','الفلاحون','الأرض تحتاج دعماً.'],['🧑‍💼','التجار','الضرائب تخنقنا.'],['🧑‍🎓','الطلاب','نريد حرية وفرصاً.']];
+const LAWS=[['تعليم مجاني',60,[0,1,0,8],{}],['حد أدنى للأجور',40,[8,2,-5,1],{}],['حرية الصحافة',0,[1,0,1,6],{rel:1,stab:-1}],['تجنيد إجباري',20,[-1,0,0,-7],{army:3}],['خصخصة',-80,[-5,0,6,0],{eco:1}],['دعم الزراعة',50,[1,9,0,0],{}]];
+const STAT={"إندونيسيا":[270625568,1119.19],"ماليزيا":[31949777,364.681],"تشيلي":[18952038,282.318],"بوليفيا":[11513100,40.895],"بيرو":[32510453,226.848],"الأرجنتين":[44938712,445.445],"ديكيليا كانتونمنت":[7850,0.314],"قبرص":[1198575,24.948],"الهند":[1366417754,2868.929],"الصين":[1397715000,14342.903],"إسرائيل":[9053300,394.652],"فلسطين":[4685306,16.276],"لبنان":[6855713,51.991],"إثيوبيا":[112078730,95.912],"جنوب السودان":[11062113,11.998],"الصومال":[10192317.3,4.719],"كينيا":[52573973,95.503],"مالاوي":[18628747,7.666],"تنزانيا":[58005463,63.177],"سوريا":[17070135,98.83],"صوماليلاند":[5096159,17.836],"فرنسا":[67059887,2715.518],"سورينام":[581363,3.697],"غيانا":[782766,5.173],"كوريا الجنوبية":[51709098,1646.739],"كوريا الشمالية":[25666161,40.0],"المغرب":[36471769,119.7],"الصحراء الغربية":[603253,0.907],"كوستاريكا":[5047561,61.801],"نيكاراغوا":[6545502,12.52],"جمهورية الكونغو":[5380508,12.267],"جمهورية الكونغو الديمقراطية":[86790567,50.4],"بوتان":[763092,2.53],"أوكرانيا":[44385155,153.781],"بيلاروسيا":[9466856,63.08],"ناميبيا":[2494530,12.366],"جنوب أفريقيا":[58558270,351.431],"تجمع سان مارتين":[38002,0.562],"سينت مارتن":[40733,1.185],"سلطنة عمان":[4974986,76.331],"أوزبكستان":[33580650,57.921],"كازاخستان":[18513930,181.665],"طاجيكستان":[9321018,8.116],"ليتوانيا":[2786844,54.627],"البرازيل":[211049527,1839.758],"الأوروغواي":[3461734,56.045],"منغوليا":[3225167,13.996],"روسيا":[144373535,1699.876],"التشيك":[10669709,250.68],"ألمانيا":[83132799,3861.123],"إستونيا":[1326590,31.471],"لاتفيا":[1912789,34.102],"النرويج":[5347896,403.336],"السويد":[10285453,530.883],"فنلندا":[5520314,269.296],"فيتنام":[96462106,261.921],"كمبوديا":[16486542,27.089],"لوكسمبورغ":[619896,71.104],"الإمارات العربية المتحدة":[9770529,421.142],"بلجيكا":[11484055,533.097],"جورجيا":[3720382,17.477],"مقدونيا الشمالية":[2083459,12.547],"ألبانيا":[2854191,15.279],"أذربيجان":[10023318,48.047],"كوسوفو":[1794248,7.926],"تركيا":[83429615,761.425],"إسبانيا":[47076781,1393.49],"لاوس":[7169455,18.173],"قيرغيزستان":[6456900,8.454],"أرمينيا":[2957731,13.672],"الدنمارك":[5818553,350.104],"ليبيا":[6777452,52.091],"تونس":[11694719,38.796],"رومانيا":[19356544,250.077],"المجر":[9769949,163.469],"سلوفاكيا":[5454073,105.079],"بولندا":[37970874,595.858],"جمهورية أيرلندا":[4941444,388.698],"المملكة المتحدة":[66834405,2829.108],"اليونان":[10716322,209.852],"زامبيا":[17861030,23.309],"سيراليون":[7813215,4.121],"غينيا":[12771246,12.296],"ليبيريا":[4937374,3.07],"جمهورية أفريقيا الوسطى":[4745185,2.22],"السودان":[42813238,30.513],"جيبوتي":[973560,3.324],"إريتريا":[6081196,2.065],"النمسا":[8877067,445.075],"العراق":[39309783,234.094],"إيطاليا":[60297396,2003.576],"سويسرا":[8574832,703.082],"إيران":[82913906,453.996],"هولندا":[17332850,907.05],"ليختنشتاين":[38019,6.876],"ساحل العاج":[25716544,58.539],"صربيا":[6944975,51.475],"مالي":[19658031,17.279],"السنغال":[16296364,23.578],"نيجيريا":[200963599,448.12],"بنين":[11801151,14.39],"أنغولا":[31825295,88.815],"كرواتيا":[4067500,60.752],"سلوفينيا":[2087946,54.174],"قطر":[2832067,175.837],"السعودية":[34268528,792.966],"بوتسوانا":[2303697,18.34],"زيمبابوي":[14645468,21.44],"باكستان":[216565318,278.221],"بلغاريا":[6975761,68.558],"تايلاند":[69625582,543.548],"سان مارينو":[33860,1.655],"هايتي":[11263077,14.332],"جمهورية الدومينيكان":[10738958,88.941],"تشاد":[15946876,11.314],"الكويت":[4207083,134.628],"السلفادور":[6453553,27.022],"غواتيمالا":[16604026,76.71],"تيمور الشرقية":[1293119,2.017],"بروناي":[433285,13.469],"موناكو":[38964,7.188],"الجزائر":[43053054,171.091],"موزمبيق":[30366036,15.291],"إسواتيني":[1148130,4.471],"بوروندي":[11530580,3.012],"رواندا":[12626950,10.354],"ميانمار":[54045420,76.085],"بنغلاديش":[163046161,302.571],"أندورا":[77142,3.154],"أفغانستان":[38041754,19.291],"الجبل الأسود":[622137,5.542],"البوسنة والهرسك":[3301000,20.164],"أوغندا":[44269594,35.165],"قاعدة غوانتانامو":[6000,0.24],"كوبا":[11333483,100.023],"هندوراس":[9746117,25.095],"الإكوادور":[17373662,107.435],"كولومبيا":[50339443,323.615],"باراغواي":[7044636,38.145],"برازيليان آيلاند":[0,0.1],"البرتغال":[10269417,238.785],"مولدوفا":[2657637,11.968],"تركمانستان":[5942089,40.761],"الأردن":[10101694,44.502],"نيبال":[28608710,30.641],"ليسوتو":[2125268,2.376],"الكاميرون":[25876380,39.007],"الغابون":[2172579,16.874],"النيجر":[23310715,12.911],"بوركينا فاسو":[20321378,15.99],"توغو":[8082366,5.49],"غانا":[30417856,66.983],"غينيا بيساو":[1920922,1.339],"جبل طارق":[33701,2.044],"الولايات المتحدة":[328239523,21433.226],"كندا":[37589262,1736.425],"المكسيك":[127575529,1268.87],"بليز":[390353,1.879],"بنما":[4246439,66.8],"فنزويلا":[28515829,482.359],"بابوا غينيا الجديدة":[8776109,24.829],"مصر":[100388073,303.092],"اليمن":[29161922,22.581],"موريتانيا":[4525696,7.6],"غينيا الاستوائية":[1355986,11.026],"غامبيا":[2347706,1.826],"هونغ كونغ":[7507400,365.711],"الفاتيكان":[825,0.1],"قبرص الشمالية":[326000,3.6],"مقاطعة الأمم المتحدة العازلة في قبرص":[10000,0.28],"نهر سياتشن الجليدي":[6000,0.1],"بايكونور":[36175,0.596],"أكروتيري":[7850,0.314],"قل الثلج الباتاغوني الجنوبي":[0,0.1],"بئر طويل":[0,0.1],"القارة القطبية الجنوبية":[4490,0.898],"أستراليا":[25364307,1396.567],"جرينلاند":[56225,3.051],"فيجي":[889953,5.496],"نيوزيلندا":[4917000,206.928],"كاليدونيا الجديدة":[287800,10.77],"مدغشقر":[26969307,14.114],"الفلبين":[108116615,376.795],"سريلانكا":[21803000,84.008],"كوراساو":[157538,3.101],"أروبا":[106314,3.056],"باهاماس":[389482,13.578],"جزر توركس وكايكوس":[38191,1.197],"تايوان":[23568378,1127.0],"اليابان":[126264931,5081.769],"سان بيير وميكلون":[5997,0.215],"آيسلندا":[361313,24.188],"جزر بيتكيرن":[54,0.1],"بولينزيا الفرنسية":[279287,5.49],"أراض فرنسية جنوبية وأنتارتيكية":[140,0.1],"سيشل":[97625,1.703],"كيريباتي":[117606,0.194],"جزر مارشال":[58791,0.221],"ترينيداد وتوباغو":[1394973,24.269],"غرينادا":[112003,1.21],"سانت فينسنت والغرينادين":[110589,0.824],"باربادوس":[287025,5.209],"سانت لوسيا":[182790,2.122],"دومينيكا":[71808,0.582],"جزر الولايات المتحدة الصغيرة النائية":[300,0.1],"مونتسرات":[4649,0.1],"أنتيغوا وباربودا":[97118,1.661],"سانت كيتس ونيفيس":[52834,1.053],"جزر العذراء الأمريكية":[106631,3.855],"سان بارتيلمي":[9961,0.255],"بورتوريكو":[3193694,104.988],"أنغويلا":[14731,0.175],"جزر العذراء البريطانية":[30030,0.5],"جامايكا":[2948279,16.458],"جزر كايمان":[64948,5.517],"برمودا":[63918,7.484],"جزيرة هيرد وجزر ماكدونالد":[0,0.1],"سانت هيلينا":[4534,0.1],"موريشيوس":[1265711,14.048],"جزر القمر":[850886,1.165],"ساو تومي وبرينسيب":[215056,0.418],"الرأس الأخضر":[549935,1.981],"مالطا":[502653,14.989],"جيرزي":[107800,5.08],"غيرنزي":[62792,3.465],"جزيرة مان":[84584,7.491],"جزر أولاند":[29884,1.563],"جزر فارو":[48678,3.116],"أقاليم المحيط الهندي الأسترالية":[2387,0.1],"إقليم المحيط الهندي البريطاني":[3000,0.12],"سنغافورة":[5703569,372.062],"جزيرة نورفولك":[2169,0.1],"جزر كوك":[17459,0.244],"تونغا":[104494,0.512],"واليس وفوتونا":[11558,0.1],"ساموا":[197097,0.852],"جزر سليمان":[669823,1.589],"توفالو":[11646,0.1],"المالديف":[530953,5.642],"ناورو":[12581,0.118],"ولايات ميكرونيسيا المتحدة":[113815,0.401],"جورجيا الجنوبية وجزر ساندويتش الجنوبية":[30,0.1],"جزر فوكلاند":[3398,0.282],"فانواتو":[299882,0.934],"نييوي":[1620,0.1],"ساموا الأمريكية":[55312,0.636],"بالاو":[18008,0.268],"غوام":[167294,5.92],"جزر ماريانا الشمالية":[57216,1.323],"البحرين":[1641172,38.574],"جزر بحر المرجان":[4,0.1],"جزيرة ويك":[100,0.1],"جزيرة كليبرتون":[0,0.1],"ماكاو":[640445,53.859],"جزر أشمور وكارتيير":[0,0.1],"ضفة باجو نيوفو":[0,0.1],"ضفة سيرانيلا":[0,0.1],"سكاربورو شول":[0,0.1]};
+const F=n=>n.toLocaleString('ar-EG',{maximumFractionDigits:1});
+const SEC={edu:'التعليم',health:'الصحة',army:'الدفاع',infra:'البنية التحتية'};
+const E=[
+['✊ إضراب عمالي',s=>s.cls[0]<45,'البطالة والغلاء أغضبا العمال.',[['ادعم الأجور (١٪ من الناتج)',s=>{s.money-=s.y*.01;people([12,0,-3,0])}],['فرّق الإضراب',s=>{s.stab+=4;s.rel-=8;people([-10,0,0,-8])}]]],
+['🌾 أزمة غذاء',s=>s.cls[1]<40,'الفلاحون تركوا الأرض.',[['استورد (١٪ من الناتج)',s=>{s.money-=s.y*.01;people([3,6,0,0])}],['قنّن التوزيع',s=>{s.stab-=6;people([-6,-3,-3,0])}]]],
+['🏦 صندوق النقد يعرض قرضاً',s=>s.debt/s.y>.9,'الدين تجاوز ٩٠٪ من الناتج.',[['اقبل التقشف',s=>{s.debt*=.85;s.sp.edu=Math.max(0,s.sp.edu-1);s.sp.health=Math.max(0,s.sp.health-1);people([-10,-6,4,-6])}],['ارفض',s=>{s.rel-=6;s.stab+=2}]]],
+['📈 موجة غلاء',s=>s.infl>10,'العجز رفع التضخم.',[['ارفع الفائدة',s=>{s.pie-=3;s.x-=3}],['ادعم السلع (٢٪)',s=>{s.money-=s.y*.02;s.pie-=1.5;people([6,4,0,0])}]]],
+['🦠 تفشي وباء',s=>s.hl<35,'ضعف الصحة سمح بانتشاره.',[['حملة طبية (١.٥٪)',s=>{s.money-=s.y*.015;s.hl+=15}],['إغلاق عام',s=>{s.A*=.97;s.x-=3;s.hl+=6}]]],
+['🎓 مظاهرات طلابية',s=>s.cls[3]<40,'التعليم والوظائف والحرية.',[['برنامج توظيف (١٪)',s=>{s.money-=s.y*.01;s.x+=2;people([3,0,0,12])}],['أغلق الجامعات',s=>{s.stab+=3;s.ed-=8;s.rel-=6;people([0,0,0,-12])}]]],
+['⚔️ تهديد على الحدود',s=>s.army<25,'ضعف الجيش أغرى الجيران.',[['تعبئة (١٪)',s=>{s.money-=s.y*.01;s.army+=12}],['تنازل دبلوماسي',s=>{s.rel+=8;s.stab-=10}]]]];
+const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const fx=o=>{for(const k in o)s[k]=k=='money'?s[k]+o[k]:clamp(s[k]+o[k])};
+const people=d=>s.cls=s.cls.map((v,i)=>clamp(v+d[i]));
+const lawPct=()=>LAWS.reduce((t,l,i)=>t+(s.laws[i]?l[1]/40:0),0);
+const rate=()=>s.i+Math.max(0,s.debt/s.y*100-60)*.05;
+const yearly=()=>s.y*(s.tax-12-lawPct()-Object.values(s.sp).reduce((a,b)=>a+b,0)/2)/100-s.debt*rate()/100;
+const un=()=>6+(s.laws[1]?1:0);
+const HL=()=>Math.exp(.08*s.ed*.14*ERA[s.era].q)*s.pop*.45*(1-un()/100);
+const growth=()=>s.h.length>1?(Math.pow(s.y/s.h[0],12/(s.h.length-1))-1)*100:3;
+const ERA=[{n:'القديم',year:-1000,p:.02,v:600,g:.0005,q:.15,step:12},{n:'الوسيط',year:1000,p:.05,v:750,g:.001,q:.2,step:12},{n:'الصناعي',year:1850,p:.2,v:2000,g:.012,q:.6,step:3},{n:'الحديث',year:2026,p:1,v:0,g:.008,q:1,step:1}];
+const lawOK=i=>s.era>1||i==3||i==5;
+const NEED=[2400,3000,3500];
+function advance(c){const y=s.y,m=Math.floor(s.m/12);s.era++;s.start=Math.max(s.start+m,ERA[s.era].year)-m;s.kn=0;s.y=y*1.1;s.A=s.y/(Math.pow(s.K,.35)*Math.pow(HL(),.65)*(1+s.x/100));s.h=[s.y];s.ev=null;
+if(s.era==2&&c)s.gov=c==1?'برلمانية':'جمهورية';s.news='دخلت دولتك العصر '+ERA[s.era].n+'.'}
+function scene(){const e=s.era,sky=[['#f6a560','#fbe3b0'],['#4a6fa5','#c9d9ee'],['#6b6f7a','#d8c3a5'],['#1b2a5c','#e8837a']][e],n=6+Math.min(6,s.lvl.reduce((a,b)=>a+b,0));
+let o=`<svg class="scene" viewBox="0 0 360 140"><defs><linearGradient id="sk" x2="0" y2="1"><stop stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="360" height="140" fill="url(#sk)"/><circle cx="300" cy="32" r="18" fill="#ffe9a8"/>`;
+for(let i=0;i<3;i++)o+=`<g class="cl" style="animation-delay:-${i*11}s"><g fill="#fff9" transform="translate(0,${18+i*14})"><ellipse cx="0" cy="0" rx="22" ry="8"/><ellipse cx="12" cy="-5" rx="13" ry="8"/></g></g>`;
+o+='<path d="M0 115Q90 70 180 110T360 95V140H0Z" fill="#0003"/>';
+for(let i=0;i<n;i++){const x=8+i*29,t=22+(i*37)%34;
+if(e==0)o+=i%3?`<rect x="${x}" y="${115-t/2}" width="24" height="${t/2}" fill="#b98a55"/>`:`<path d="M${x-6} 115L${x+14} ${115-t-12}L${x+34} 115Z" fill="#d9a74f"/><path d="M${x+14} ${115-t-12}L${x+34} 115H${x+16}Z" fill="#0003"/>`;
+else if(e==1)o+=`<rect x="${x}" y="${115-t}" width="22" height="${t}" fill="#8d8f98"/><path d="M${x-3} ${115-t}L${x+11} ${100-t}L${x+25} ${115-t}Z" fill="#9b3d3d"/><rect x="${x+8}" y="104" width="6" height="11" fill="#3a2b20"/>`;
+else{const H=e==3?t*1.8:t;o+=`<rect x="${x}" y="${115-H}" width="23" height="${H}" fill="${e==2?'#7a4b3a':'#23344f'}"/>`;for(let y=120-H;y<108;y+=10)o+=`<path d="M${x+4} ${y}h5v5h-5zm10 0h5v5h-5z" fill="#ffd978"/>`;
+if(e==2&&i%2==0)o+=`<rect x="${x+15}" y="${95-H}" width="6" height="20" fill="#4a2f28"/><circle class="smoke" style="animation-delay:${i/3}s" cx="${x+18}" cy="${88-H}" r="7" fill="#ddd"/>`}}
+o+='<rect y="115" width="360" height="25" fill="#3f6b45"/>';
+const who=s.stab<40?'✊🔥✊':['🐪 🚶','🐎 🚶','🚂 🚶','🚗 🚶'][e];
+o+=`<g class="walk"><text x="120" y="133" style="font-size:16px">${who}</text></g></svg>`;return o}
+function spark(){if(s.h.length<2)return'';const a=Math.min(...s.h),b=Math.max(...s.h)-a||1;return`<small>اتجاه الناتج</small><svg viewBox="0 0 120 34" style="direction:ltr"><polyline fill="none" stroke="#ffd978" stroke-width="2" points="${s.h.map((v,i)=>i*120/(s.h.length-1)+','+(31-(v-a)/b*28)).join(' ')}"/></svg>`}
+const own=i=>s.own[i]??MAP[i][0];
+let ADJ=null,timer=null,speed=0;
+function adj(i){if(!ADJ){const cell={};ADJ=MAP.map(()=>new Set());MAP.forEach((m,i)=>m[2].forEach(r=>{for(let k=0;k<r.length;k+=2){const x=Math.round(r[k]/14),y=Math.round(r[k+1]/14);(cell[x+','+y]??=new Set()).add(i)}}));for(const c of Object.values(cell))for(const a of c)for(const b of c)if(a!=b)ADJ[a].add(b)}return[...ADJ[i]]}
+const mine=()=>MAP.map((m,i)=>i).filter(i=>own(i)==s.cc);
+const borders=c=>[...new Set(mine().flatMap(adj).map(own))].filter(x=>x!=c);
+const front=(a,b)=>adj(a).some(j=>own(j)==b);
+const power=()=>.35+s.army/200;
+function declare(c){const g=(STAT[c]||[0,20])[1];s.war={c,div:Math.round(3+Math.sqrt(g*ERA[s.era].p)/3),size:MAP.map((m,i)=>i).filter(i=>own(i)==c).length};s.rel=Math.max(0,s.rel-25);s.stab=Math.max(0,s.stab-5);s.news='أعلنت الحرب على '+c}
+function attack(i){const w=s.war;if(!w||own(i)!=w.c)return;if(!front(i,s.cc)){s.news='المحافظة ليست على الحدود.';return}if(s.div<1){s.news='لا توجد فرق. جنّد أولاً.';return}
+const a=s.div*power(),d=w.div*.55;if(Math.random()<a/(a+d)){s.own[i]=s.cc;s.A*=1.003;w.div=Math.max(0,w.div-1);s.news='احتللت '+PN(i)}else{s.div--;s.news='فشل الهجوم وخسرت فرقة.'}
+const left=MAP.map((m,i)=>i).filter(i=>own(i)==w.c);if(left.length<=w.size*.3){left.forEach(i=>s.own[i]=s.cc);s.news='استسلمت '+w.c+'!';s.war=null}}
+function warTurn(){s.money-=s.div*s.y*.00008;const w=s.war;if(!w)return;s.stab=Math.max(0,s.stab-.3);if(s.m%3==0)w.div++;
+if(Math.random()<w.div/(w.div+s.div*2+4)){const t=mine().filter(i=>front(i,w.c));if(t.length){const i=t[Math.random()*t.length|0];s.own[i]=w.c;s.A*=.995;s.news='خسرت '+PN(i)}}}
+function setSpeed(v){speed=v;clearInterval(timer);if(v)timer=setInterval(()=>{if(s&&s.ev==null&&document.getElementById('title'))turn()},v==1?2500:900)}
+function warView(){const w=s.war,b=w?[]:borders(s.cc);return`<section>${canvas}<p>🪖 فرقك: ${N(s.div)}${w?` · العدو ${w.c}: ${N(w.div)}<br><small>اضغط محافظة حمراء حدودية للهجوم.</small>`:''}</p>${btn('rec',`جنّد فرقة (${F(s.y*.003)} مليار)`,'',s.money<s.y*.003)}${w?btn('peace','اطلب السلام','off'):b.slice(0,8).map(c=>btn('war:'+MAP.findIndex((m,i)=>own(i)==c),'⚔️ حرب على '+c,'off')).join('')}</section>`}
+function next(){for(let k=ERA[s.era].step;k--;){turn();if(!s||s.ev!=null||!document.getElementById('title'))break}}
+function start(){app.innerHTML=`<section><h1>🏛️ رئيس الدولة</h1><input id="nm" maxlength="30" placeholder="اسم دولتك (اختياري)"><select id="er">${ERA.map((e,i)=>`<option value="${i}" ${i==3?'selected':''}>العصر ${e.n}</option>`).join('')}</select><select id="gv"><option>جمهورية</option><option>برلمانية</option><option>ملكية</option></select><p>اضغط على دولتك. كبّر بإصبعين.</p>${canvas}<h3 id="cn"></h3><button id="go" ${pick_c?'':'disabled'}>احكم الدولة</button></section>`;
+const hue=n=>[...n].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)%360;
+const show=()=>{cn.textContent=pick_c||'';go.disabled=!pick_c;worldMap(document.getElementById('cv'),null,i=>MAP[i][0]==pick_c?'#e0b04a':`hsl(${hue(MAP[i][0])},35%,38%)`,i=>{pick_c=MAP[i][0];show()})};show();
+go.onclick=()=>{const n=CC(pick_c).length;s={cc:pick_c,name:nm.value.trim()||pick_c,gov:gv.value,m:0,y:(STAT[pick_c]||[1e6,10])[1],pop:(STAT[pick_c]||[1e6,10])[0],money:(STAT[pick_c]||[1e6,10])[1]*.03,debt:(STAT[pick_c]||[1e6,10])[1]*.5,unemp:9,infl:5,ed:50,hl:50,sp:{edu:4,health:4,army:2,infra:3},seen:{},x:0,pie:5,i:8,h:[],K:3*(STAT[pick_c]||[1e6,10])[1],A:0,stab:60,army:35,rel:50,tax:20,cls:[55,55,55,55],prov:Array.from({length:n},()=>45+(Math.random()*20|0)),lvl:Array(n).fill(0),laws:LAWS.map(()=>0),min:ROLES.map(minister),ev:null,news:'توليت الحكم اليوم.'};tab=0;sel=0;V=null;s.era=+er.value;const e=ERA[s.era];s.pop*=e.p;if(e.v){s.y=s.pop*e.v/1e9;s.K=3*s.y;s.money=.03*s.y;s.debt=.2*s.y}if(s.era<2){s.gov='ملكية';s.i=8}s.y0=s.y/s.pop;s.start=e.year;s.kn=0;s.own={};s.div=4;s.war=null;s.A=s.y/(Math.pow(s.K,.35)*Math.pow(HL(),.65));s.h=[s.y];save();draw()}}
+function turn(){s.m++;if(s.era<3)s.kn=Math.min(NEED[s.era],s.kn+s.sp.edu*(1+s.stab/100));const why=[],def=-yearly()/s.y*100,to=(k,t,n)=>s[k]+=(t-s[k])/n;
+s.money+=yearly()/12;if(s.money<0){s.debt-=s.money;s.money=0}
+if(s.money>s.y*.1){const p=Math.min(s.debt,s.money-s.y*.1);s.debt-=p;s.money-=p}
+s.debt*=1-s.infl/1200;
+to('x',Math.max(-8,Math.min(8,.6*(def-3)-.5*(s.i-s.infl-2))),12);
+s.unemp=Math.max(2,un()-.5*s.x);
+s.infl=Math.max(0,s.pie+.5*s.x+Math.max(0,def-6)*.8);
+to('pie',.5*s.infl+2,18);
+if(s.era>1)to('i',Math.max(0,2+s.infl+.5*(s.infl-4)+.5*s.x),6);
+const inv=Math.max(.08,.2-.002*(s.tax-22)-.003*(s.i-s.infl-2)+(s.laws[4]?.01:0))+s.sp.infra*.005;
+s.K+=(inv*s.y-.05*s.K)/12;
+s.A*=1+(ERA[s.era].g+(s.ed-50)*.0001+(s.min[0].skill-3)*.001+(s.rel-50)*.00005-(s.stab<40?.01:0))/12;
+s.y=s.A*Math.pow(s.K,.35)*Math.pow(HL(),.65)*(1+s.x/100);
+s.h.push(s.y);if(s.h.length>13)s.h.shift();
+s.pop*=1+(s.era<2?(.001+.005*(s.y/s.pop/s.y0-1)+(s.hl-50)*.00004)/12:((40-s.ed*.25)-(14-s.hl*.08))/12000);
+to('ed',Math.min(100,s.sp.edu*12+(s.laws[0]?15:0)),96);
+to('hl',Math.min(100,s.sp.health*13),48);
+to('army',Math.min(100,s.sp.army*14+(s.laws[3]?15:0)+(s.min[1].skill-3)*5),24);
+to('rel',50+(s.min[2].skill-3)*10+(s.laws[2]?8:0),12);
+const g=growth(),want=[75-s.unemp*2-s.infl+s.laws[1]*10,45+s.sp.infra*4-s.infl+s.laws[5]*12,92-s.tax*1.4-s.infl+s.laws[4]*6,35+s.ed/2-s.unemp+s.laws[2]*10-s.laws[3]*8];
+s.cls=s.cls.map((v,i)=>clamp(v+(want[i]-v)/4));
+s.min.forEach(m=>{m.loy=clamp(m.loy+(s.stab>50?1:-2));if(m.loy<20){s.money=Math.max(0,s.money-s.y*.002);why.push('فساد '+m.n)}});
+to('stab',Math.min(100,avg(s.cls)+(s.min[3].skill-3)*5+s.army/10-3),6);
+s.prov=s.prov.map((v,i)=>clamp(v+(avg(s.cls)-v)/8+s.lvl[i]*.6));
+for(const k of ['ed','hl','army','rel','stab'])s[k]=Math.max(0,Math.min(100,s[k]));
+if(g<0)why.push('ركود: الناتج ينكمش');if(s.x>3)why.push('اقتصاد محموم يرفع الأسعار');if(def>6)why.push('تمويل العجز يغذي التضخم');if(s.i-s.infl>4)why.push('فائدة مرتفعة تخنق الاستثمار');
+s.news=why.join('، ')||(s.war?s.news:'الأوضاع مستقرة.');warTurn();
+if(s.gov!='ملكية'&&s.m%48==0){if(avg(s.cls)<50)return end('🗳️ خسرت الانتخابات');s.news='🎉 فزت بالانتخابات.'}
+const i=E.findIndex((e,i)=>(s.era==3||i!=2)&&(s.era>1||i!=5)&&e[1](s)&&s.m-(s.seen[i]??-99)>=12);if(i>=0){s.ev=i;s.seen[i]=s.m}
+save();draw()}
+function end(t){setSpeed(0);app.innerHTML=`<section><h1>${t}</h1><p>حكمت ${N(s.m)} شهراً.</p><button id="again">دولة جديدة</button></section>`;again.onclick=()=>{s=null;pick_c=null;V=null;save();start()}}
+const bar=(l,v)=>`<div>${l} ${N(v)}<div class="bar"><i style="width:${v}%"></i></div></div>`;
+const btn=(a,t,c='',d=false)=>`<button data-a="${a}" class="${c}" ${d?'disabled':''}>${t}</button>`;
+function draw(){if(!s)return start();if(s.war&&!mine().length)return end('🏳️ سقطت دولتك');if(s.stab<=0)return end('💥 انقلاب أطاح بك');if(s.debt>s.y*2)return end('💸 أفلست الدولة');
+let h=scene()+`<section><h2 id="title"></h2>${s.gov} · العصر ${ERA[s.era].n} · ${(y=>y<0?N(-y)+' ق.م':y.toLocaleString('ar-EG',{useGrouping:false}))(s.start+Math.floor(s.m/12))}<br>👥 ${F(s.pop/1e6)} مليون<br>الناتج: ${F(s.y)} مليار$<br>النمو ${F(growth())}٪ · البطالة ${F(s.unemp)}٪<br>التضخم ${F(s.infl)}٪ · الدين ${F(s.debt/s.y*100)}٪<br>💰 ${F(s.money)} مليار$<br>الميزانية السنوية: ${F(yearly())}<br>${s.era>1?'فائدة البنك المركزي':'فائدة المقرضين'} ${F(s.i)}٪<br>متوسط العمر ${F(s.era<2?22+s.hl*.2:s.era==2?35+s.hl*.3:55+s.hl*.3)}<br>📰 <span id="news"></span><br>${spark()}</section>`;
+if(s.ev!=null)h+=`<section><h2>${E[s.ev][0]}</h2><p>${E[s.ev][2]}</p>${E[s.ev][3].map((c,i)=>btn('ev:'+i,c[0])).join('')}</section>`;
+else if(tab==0){h+=`<section>${canvas}${bar(PN(CC(s.cc)[sel]),s.prov[sel])}${btn('build',`طوّر المحافظة (${F(s.y*.004)} مليار) · المستوى ${N(s.lvl[sel])}`,'',s.money<s.y*.004||s.lvl[sel]>=3)}</section><section>${Object.keys(names).map(k=>bar(names[k],k=='happy'?avg(s.cls):s[k])).join('')}</section>`}
+else if(tab==1)h+=s.min.map((m,i)=>`<section class="row"><span class="face">${m.f}</span><div><b>${ROLES[i][0]} ${m.n}</b><br>وزير ${ROLES[i][1]} · كفاءة ${'★'.repeat(m.skill)}${bar('الولاء',m.loy)}${btn('fire:'+i,'أقِله','off')}</div></section>`).join('');
+else if(tab==2)h+=C.map((c,i)=>`<section class="row"><span class="face">${c[0]}</span><div>${bar(c[1],s.cls[i])}<small>«${s.cls[i]<45?c[2]:s.cls[i]<70?'الأمور مقبولة.':'يحيا الرئيس!'}»</small></div></section>`).join('');
+else if(tab==4)h+=warView();
+else h+=`<section>الضرائب ${N(s.tax)}٪<input type="range" id="tax" min="5" max="50" value="${s.tax}">${Object.keys(SEC).map(k=>`إنفاق ${SEC[k]} ${N(s.sp[k])}<input type="range" data-s="${k}" min="0" max="8" value="${s.sp[k]}">`).join('')}</section><section><small>النماذج: سولو، أوكن، فيليبس، تايلور.</small></section><section><h3>القوانين</h3>${LAWS.map((l,i)=>!lawOK(i)?'':btn('law:'+i,(s.laws[i]?'✅ ':'⬜ ')+l[0]+' · '+(l[1]>0?'تكلفة '+F(l[1]/40)+'٪':l[1]<0?'دخل '+F(-l[1]/40)+'٪':'مجاني'),s.laws[i]?'':'off')).join('')}</section>`;
+if(s.era<3&&s.ev==null&&tab==0)h+=`<section>${bar('المعرفة نحو العصر التالي',Math.round(s.kn/NEED[s.era]*100))}${s.kn<NEED[s.era]?'<small>ارفع إنفاق التعليم لتسرّع.</small>':s.era==1?btn('adv:0','أبقِ الملكية وتقدّم')+btn('adv:1','دستور برلماني وتقدّم')+btn('adv:2','ثورة جمهورية وتقدّم'):btn('adv:0','تقدّم للعصر التالي')}</section>`;
+h+=`<div class="row">${['⏸️','▶️','⏩'].map((t,i)=>btn('spd:'+i,t,i==speed?'':'off')).join('')}</div>`;
+h+=`${s.ev==null?btn('next','⏭️ '+(['السنة التالية','السنة التالية','الربع التالي','الشهر التالي'][s.era])):''}<nav>${['🗺️ الخريطة','👔 الوزراء','👥 الشعب','📜 القوانين','⚔️ الحرب'].map((t,i)=>btn('tab:'+i,t,i==tab?'':'off')).join('')}</nav>`;
+app.innerHTML=h;title.textContent=s.name;news.textContent=s.news;
+const cv=document.getElementById('cv');if(cv&&tab==4){const home=mine(),near=s.war?s.war.c:null;worldMap(cv,null,i=>own(i)==s.cc?'#e0b04a':own(i)==near?'#c0455a':'#33506e',i=>{attack(i);save();draw()},home.length?home:CC(s.cc))}else if(cv){const ids=CC(s.cc);worldMap(cv,ids,i=>{const k=ids.indexOf(i);return`hsl(${s.prov[k]*1.2},60%,${k==sel?65:35}%)`},i=>{sel=ids.indexOf(i);draw()})}
+const r=document.getElementById('tax');if(r)r.onchange=()=>{s.tax=+r.value;save();draw()};
+app.querySelectorAll('[data-s]').forEach(e=>e.onchange=()=>{s.sp[e.dataset.s]=+e.value;save();draw()});
+app.querySelectorAll('[data-a]').forEach(e=>e.onclick=()=>act(...e.getAttribute('data-a').split(':')))}
+function act(a,i){i=+i;if(a=='next')return next();if(a=='spd')setSpeed(i);if(a=='rec'){s.money-=s.y*.003;s.div++}if(a=='war')declare(own(i));if(a=='peace'){s.war=null;s.stab=Math.max(0,s.stab-8);s.news='وقّعت السلام.'}if(a=='adv')advance(i);if(a=='tab')tab=i;
+if(a=='build'){s.money-=s.y*.004;s.K+=s.y*.004;s.lvl[sel]++;s.prov[sel]=clamp(s.prov[sel]+10)}
+if(a=='fire'){s.min[i]=minister()}
+if(a=='law'){s.laws[i]^=1;people(LAWS[i][2].map(v=>s.laws[i]?v:-v))}
+if(a=='ev'){const c=E[s.ev][3][i];c[1](s);for(const k of ['ed','hl','army','rel','stab'])s[k]=Math.max(0,Math.min(100,s[k]));s.news='قرارك: '+c[0];s.ev=null}
+save();draw()}
+draw();
+</script></body></html>
