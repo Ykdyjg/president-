@@ -10,6 +10,14 @@ button{background:var(--main);color:#fff}button:active{transform:scale(.96)}butt
 .bar{height:9px;background:#0006;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold);transition:width .8s}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:4px;padding:6px;background:var(--card)}
 polygon{stroke:var(--bg);stroke-width:3;cursor:pointer;transition:fill .8s}svg{width:100%}text{fill:#fff;font-size:13px;pointer-events:none;text-anchor:middle}
+body{background:linear-gradient(180deg,var(--bg),#05080f) fixed}
+section{background:linear-gradient(160deg,var(--card),#0f1b2b);box-shadow:0 6px 18px #0007;border:1px solid #fff1}
+button{background-image:linear-gradient(#fff3,#0000);box-shadow:0 3px 0 #0005}nav{box-shadow:0 -4px 14px #0008;z-index:5}
+.scene{display:block;border-radius:16px;margin-top:8px;box-shadow:0 8px 22px #0009}
+.cl{animation:drift 30s linear infinite}@keyframes drift{from{transform:translateX(-80px)}to{transform:translateX(420px)}}
+.smoke{animation:puff 3s ease-out infinite}@keyframes puff{from{opacity:.8;transform:translateY(0)}to{opacity:0;transform:translateY(-30px)}}
+.walk{animation:walk 9s ease-in-out infinite alternate}@keyframes walk{to{transform:translateX(90px)}}
+.bar i{background:linear-gradient(90deg,#b7791f,#ffd978)}
 </style></head><body><main id="app"></main>
 <script src="map.js"></script>
 <script>
@@ -66,6 +74,19 @@ const lawOK=i=>s.era>1||i==3||i==5;
 const NEED=[2400,3000,3500];
 function advance(c){const y=s.y,m=Math.floor(s.m/12);s.era++;s.start=Math.max(s.start+m,ERA[s.era].year)-m;s.kn=0;s.y=y*1.1;s.A=s.y/(Math.pow(s.K,.35)*Math.pow(HL(),.65)*(1+s.x/100));s.h=[s.y];s.ev=null;
 if(s.era==2&&c)s.gov=c==1?'برلمانية':'جمهورية';s.news='دخلت دولتك العصر '+ERA[s.era].n+'.'}
+function scene(){const e=s.era,sky=[['#f6a560','#fbe3b0'],['#4a6fa5','#c9d9ee'],['#6b6f7a','#d8c3a5'],['#1b2a5c','#e8837a']][e],n=6+Math.min(6,s.lvl.reduce((a,b)=>a+b,0));
+let o=`<svg class="scene" viewBox="0 0 360 140"><defs><linearGradient id="sk" x2="0" y2="1"><stop stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs><rect width="360" height="140" fill="url(#sk)"/><circle cx="300" cy="32" r="18" fill="#ffe9a8"/>`;
+for(let i=0;i<3;i++)o+=`<g class="cl" style="animation-delay:-${i*11}s"><g fill="#fff9" transform="translate(0,${18+i*14})"><ellipse cx="0" cy="0" rx="22" ry="8"/><ellipse cx="12" cy="-5" rx="13" ry="8"/></g></g>`;
+o+='<path d="M0 115Q90 70 180 110T360 95V140H0Z" fill="#0003"/>';
+for(let i=0;i<n;i++){const x=8+i*29,t=22+(i*37)%34;
+if(e==0)o+=i%3?`<rect x="${x}" y="${115-t/2}" width="24" height="${t/2}" fill="#b98a55"/>`:`<path d="M${x-6} 115L${x+14} ${115-t-12}L${x+34} 115Z" fill="#d9a74f"/><path d="M${x+14} ${115-t-12}L${x+34} 115H${x+16}Z" fill="#0003"/>`;
+else if(e==1)o+=`<rect x="${x}" y="${115-t}" width="22" height="${t}" fill="#8d8f98"/><path d="M${x-3} ${115-t}L${x+11} ${100-t}L${x+25} ${115-t}Z" fill="#9b3d3d"/><rect x="${x+8}" y="104" width="6" height="11" fill="#3a2b20"/>`;
+else{const H=e==3?t*1.8:t;o+=`<rect x="${x}" y="${115-H}" width="23" height="${H}" fill="${e==2?'#7a4b3a':'#23344f'}"/>`;for(let y=120-H;y<108;y+=10)o+=`<path d="M${x+4} ${y}h5v5h-5zm10 0h5v5h-5z" fill="#ffd978"/>`;
+if(e==2&&i%2==0)o+=`<rect x="${x+15}" y="${95-H}" width="6" height="20" fill="#4a2f28"/><circle class="smoke" style="animation-delay:${i/3}s" cx="${x+18}" cy="${88-H}" r="7" fill="#ddd"/>`}}
+o+='<rect y="115" width="360" height="25" fill="#3f6b45"/>';
+const who=s.stab<40?'✊🔥✊':['🐪 🚶','🐎 🚶','🚂 🚶','🚗 🚶'][e];
+o+=`<g class="walk"><text x="120" y="133" style="font-size:16px">${who}</text></g></svg>`;return o}
+function spark(){if(s.h.length<2)return'';const a=Math.min(...s.h),b=Math.max(...s.h)-a||1;return`<small>اتجاه الناتج</small><svg viewBox="0 0 120 34" style="direction:ltr"><polyline fill="none" stroke="#ffd978" stroke-width="2" points="${s.h.map((v,i)=>i*120/(s.h.length-1)+','+(31-(v-a)/b*28)).join(' ')}"/></svg>`}
 function next(){for(let k=ERA[s.era].step;k--;){turn();if(!s||s.ev!=null||!document.getElementById('title'))break}}
 function start(){app.innerHTML=`<section><h1>🏛️ رئيس الدولة</h1><input id="nm" maxlength="30" placeholder="اسم دولتك (اختياري)"><select id="er">${ERA.map((e,i)=>`<option value="${i}" ${i==3?'selected':''}>العصر ${e.n}</option>`).join('')}</select><select id="gv"><option>جمهورية</option><option>برلمانية</option><option>ملكية</option></select><p>اضغط على دولتك. كبّر بإصبعين.</p>${canvas}<h3 id="cn"></h3><button id="go" ${pick_c?'':'disabled'}>احكم الدولة</button></section>`;
 const hue=n=>[...n].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)%360;
@@ -105,7 +126,7 @@ function end(t){app.innerHTML=`<section><h1>${t}</h1><p>حكمت ${N(s.m)} شه�
 const bar=(l,v)=>`<div>${l} ${N(v)}<div class="bar"><i style="width:${v}%"></i></div></div>`;
 const btn=(a,t,c='',d=false)=>`<button data-a="${a}" class="${c}" ${d?'disabled':''}>${t}</button>`;
 function draw(){if(!s)return start();if(s.stab<=0)return end('💥 انقلاب أطاح بك');if(s.debt>s.y*2)return end('💸 أفلست الدولة');
-let h=`<section><h2 id="title"></h2>${s.gov} · العصر ${ERA[s.era].n} · ${(y=>y<0?N(-y)+' ق.م':y.toLocaleString('ar-EG',{useGrouping:false}))(s.start+Math.floor(s.m/12))}<br>👥 ${F(s.pop/1e6)} مليون<br>الناتج: ${F(s.y)} مليار$<br>النمو ${F(growth())}٪ · البطالة ${F(s.unemp)}٪<br>التضخم ${F(s.infl)}٪ · الدين ${F(s.debt/s.y*100)}٪<br>💰 ${F(s.money)} مليار$<br>الميزانية السنوية: ${F(yearly())}<br>${s.era>1?'فائدة البنك المركزي':'فائدة المقرضين'} ${F(s.i)}٪<br>متوسط العمر ${F(s.era<2?22+s.hl*.2:s.era==2?35+s.hl*.3:55+s.hl*.3)}<br>📰 <span id="news"></span></section>`;
+let h=scene()+`<section><h2 id="title"></h2>${s.gov} · العصر ${ERA[s.era].n} · ${(y=>y<0?N(-y)+' ق.م':y.toLocaleString('ar-EG',{useGrouping:false}))(s.start+Math.floor(s.m/12))}<br>👥 ${F(s.pop/1e6)} مليون<br>الناتج: ${F(s.y)} مليار$<br>النمو ${F(growth())}٪ · البطالة ${F(s.unemp)}٪<br>التضخم ${F(s.infl)}٪ · الدين ${F(s.debt/s.y*100)}٪<br>💰 ${F(s.money)} مليار$<br>الميزانية السنوية: ${F(yearly())}<br>${s.era>1?'فائدة البنك المركزي':'فائدة المقرضين'} ${F(s.i)}٪<br>متوسط العمر ${F(s.era<2?22+s.hl*.2:s.era==2?35+s.hl*.3:55+s.hl*.3)}<br>📰 <span id="news"></span><br>${spark()}</section>`;
 if(s.ev!=null)h+=`<section><h2>${E[s.ev][0]}</h2><p>${E[s.ev][2]}</p>${E[s.ev][3].map((c,i)=>btn('ev:'+i,c[0])).join('')}</section>`;
 else if(tab==0){h+=`<section>${canvas}${bar(PN(CC(s.cc)[sel]),s.prov[sel])}${btn('build',`طوّر المحافظة (${F(s.y*.004)} مليار) · المستوى ${N(s.lvl[sel])}`,'',s.money<s.y*.004||s.lvl[sel]>=3)}</section><section>${Object.keys(names).map(k=>bar(names[k],k=='happy'?avg(s.cls):s[k])).join('')}</section>`}
 else if(tab==1)h+=s.min.map((m,i)=>`<section class="row"><span class="face">${m.f}</span><div><b>${ROLES[i][0]} ${m.n}</b><br>وزير ${ROLES[i][1]} · كفاءة ${'★'.repeat(m.skill)}${bar('الولاء',m.loy)}${btn('fire:'+i,'أقِله','off')}</div></section>`).join('');
