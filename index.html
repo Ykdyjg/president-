@@ -64,7 +64,7 @@ const growth=()=>s.h.length>1?(Math.pow(s.y/s.h[0],12/(s.h.length-1))-1)*100:3;
 const ERA=[{n:'القديم',year:-1000,p:.02,v:600,g:.0005,q:.15,step:12},{n:'الوسيط',year:1000,p:.05,v:750,g:.001,q:.2,step:12},{n:'الصناعي',year:1850,p:.2,v:2000,g:.012,q:.6,step:3},{n:'الحديث',year:2026,p:1,v:0,g:.008,q:1,step:1}];
 const lawOK=i=>s.era>1||i==3||i==5;
 const NEED=[2400,3000,3500];
-function advance(c){const y=s.y;s.era++;s.kn=0;s.y=y*1.1;s.A=s.y/(Math.pow(s.K,.35)*Math.pow(HL(),.65)*(1+s.x/100));s.h=[s.y];s.ev=null;
+function advance(c){const y=s.y,m=Math.floor(s.m/12);s.era++;s.start=Math.max(s.start+m,ERA[s.era].year)-m;s.kn=0;s.y=y*1.1;s.A=s.y/(Math.pow(s.K,.35)*Math.pow(HL(),.65)*(1+s.x/100));s.h=[s.y];s.ev=null;
 if(s.era==2&&c)s.gov=c==1?'برلمانية':'جمهورية';s.news='دخلت دولتك العصر '+ERA[s.era].n+'.'}
 function next(){for(let k=ERA[s.era].step;k--;){turn();if(!s||s.ev!=null||!document.getElementById('title'))break}}
 function start(){app.innerHTML=`<section><h1>🏛️ رئيس الدولة</h1><input id="nm" maxlength="30" placeholder="اسم دولتك (اختياري)"><select id="er">${ERA.map((e,i)=>`<option value="${i}" ${i==3?'selected':''}>العصر ${e.n}</option>`).join('')}</select><select id="gv"><option>جمهورية</option><option>برلمانية</option><option>ملكية</option></select><p>اضغط على دولتك. كبّر بإصبعين.</p>${canvas}<h3 id="cn"></h3><button id="go" ${pick_c?'':'disabled'}>احكم الدولة</button></section>`;
