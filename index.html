@@ -13,7 +13,7 @@ polygon{stroke:var(--bg);stroke-width:3;cursor:pointer;transition:fill .8s}svg{w
 </style></head><body><main id="app"></main>
 <script src="map.js"></script>
 <script>
-const app=document.getElementById('app'),KEY='rais5';let s=null,tab=0,sel=0;
+const app=document.getElementById('app'),KEY='rais6';let s=null,tab=0,sel=0;
 try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 const clamp=v=>Math.max(0,Math.min(100,Math.round(v))),pick=a=>a[Math.random()*a.length|0],N=n=>Math.round(n).toLocaleString('ar-EG');
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
@@ -59,12 +59,15 @@ const lawPct=()=>LAWS.reduce((t,l,i)=>t+(s.laws[i]?l[1]/40:0),0);
 const rate=()=>s.i+Math.max(0,s.debt/s.y*100-60)*.05;
 const yearly=()=>s.y*(s.tax-12-lawPct()-Object.values(s.sp).reduce((a,b)=>a+b,0)/2)/100-s.debt*rate()/100;
 const un=()=>6+(s.laws[1]?1:0);
-const HL=()=>Math.exp(.08*s.ed*.14)*s.pop*.45*(1-un()/100);
+const HL=()=>Math.exp(.08*s.ed*.14*ERA[s.era].q)*s.pop*.45*(1-un()/100);
 const growth=()=>s.h.length>1?(Math.pow(s.y/s.h[0],12/(s.h.length-1))-1)*100:3;
-function start(){app.innerHTML=`<section><h1>🏛️ رئيس الدولة</h1><input id="nm" maxlength="30" placeholder="اسم دولتك (اختياري)"><select id="gv"><option>جمهورية</option><option>برلمانية</option><option>ملكية</option></select><p>اضغط على دولتك. كبّر بإصبعين.</p>${canvas}<h3 id="cn"></h3><button id="go" ${pick_c?'':'disabled'}>احكم الدولة</button></section>`;
+const ERA=[{n:'القديم',year:-1000,p:.02,v:600,g:.0005,q:.15,step:12},{n:'الوسيط',year:1000,p:.05,v:750,g:.001,q:.2,step:12},{n:'الصناعي',year:1850,p:.2,v:2000,g:.012,q:.6,step:3},{n:'الحديث',year:2026,p:1,v:0,g:.008,q:1,step:1}];
+const lawOK=i=>s.era>1||i==3||i==5;
+function next(){for(let k=ERA[s.era].step;k--;){turn();if(!s||s.ev!=null||!document.getElementById('title'))break}}
+function start(){app.innerHTML=`<section><h1>🏛️ رئيس الدولة</h1><input id="nm" maxlength="30" placeholder="اسم دولتك (اختياري)"><select id="er">${ERA.map((e,i)=>`<option value="${i}" ${i==3?'selected':''}>العصر ${e.n}</option>`).join('')}</select><select id="gv"><option>جمهورية</option><option>برلمانية</option><option>ملكية</option></select><p>اضغط على دولتك. كبّر بإصبعين.</p>${canvas}<h3 id="cn"></h3><button id="go" ${pick_c?'':'disabled'}>احكم الدولة</button></section>`;
 const hue=n=>[...n].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7)%360;
 const show=()=>{cn.textContent=pick_c||'';go.disabled=!pick_c;worldMap(document.getElementById('cv'),null,i=>MAP[i][0]==pick_c?'#e0b04a':`hsl(${hue(MAP[i][0])},35%,38%)`,i=>{pick_c=MAP[i][0];show()})};show();
-go.onclick=()=>{const n=CC(pick_c).length;s={cc:pick_c,name:nm.value.trim()||pick_c,gov:gv.value,m:0,y:(STAT[pick_c]||[1e6,10])[1],pop:(STAT[pick_c]||[1e6,10])[0],money:(STAT[pick_c]||[1e6,10])[1]*.03,debt:(STAT[pick_c]||[1e6,10])[1]*.5,unemp:9,infl:5,ed:50,hl:50,sp:{edu:4,health:4,army:2,infra:3},seen:{},x:0,pie:5,i:8,h:[],K:3*(STAT[pick_c]||[1e6,10])[1],A:0,stab:60,army:35,rel:50,tax:20,cls:[55,55,55,55],prov:Array.from({length:n},()=>45+(Math.random()*20|0)),lvl:Array(n).fill(0),laws:LAWS.map(()=>0),min:ROLES.map(minister),ev:null,news:'توليت الحكم اليوم.'};tab=0;sel=0;V=null;s.A=s.y/(Math.pow(s.K,.35)*Math.pow(HL(),.65));s.h=[s.y];save();draw()}}
+go.onclick=()=>{const n=CC(pick_c).length;s={cc:pick_c,name:nm.value.trim()||pick_c,gov:gv.value,m:0,y:(STAT[pick_c]||[1e6,10])[1],pop:(STAT[pick_c]||[1e6,10])[0],money:(STAT[pick_c]||[1e6,10])[1]*.03,debt:(STAT[pick_c]||[1e6,10])[1]*.5,unemp:9,infl:5,ed:50,hl:50,sp:{edu:4,health:4,army:2,infra:3},seen:{},x:0,pie:5,i:8,h:[],K:3*(STAT[pick_c]||[1e6,10])[1],A:0,stab:60,army:35,rel:50,tax:20,cls:[55,55,55,55],prov:Array.from({length:n},()=>45+(Math.random()*20|0)),lvl:Array(n).fill(0),laws:LAWS.map(()=>0),min:ROLES.map(minister),ev:null,news:'توليت الحكم اليوم.'};tab=0;sel=0;V=null;s.era=+er.value;const e=ERA[s.era];s.pop*=e.p;if(e.v){s.y=s.pop*e.v/1e9;s.K=3*s.y;s.money=.03*s.y;s.debt=.2*s.y}if(s.era<2){s.gov='ملكية';s.i=8}s.y0=s.y/s.pop;s.A=s.y/(Math.pow(s.K,.35)*Math.pow(HL(),.65));s.h=[s.y];save();draw()}}
 function turn(){s.m++;const why=[],def=-yearly()/s.y*100,to=(k,t,n)=>s[k]+=(t-s[k])/n;
 s.money+=yearly()/12;if(s.money<0){s.debt-=s.money;s.money=0}
 if(s.money>s.y*.1){const p=Math.min(s.debt,s.money-s.y*.1);s.debt-=p;s.money-=p}
@@ -73,13 +76,13 @@ to('x',Math.max(-8,Math.min(8,.6*(def-3)-.5*(s.i-s.infl-2))),12);
 s.unemp=Math.max(2,un()-.5*s.x);
 s.infl=Math.max(0,s.pie+.5*s.x+Math.max(0,def-6)*.8);
 to('pie',.5*s.infl+2,18);
-to('i',Math.max(0,2+s.infl+.5*(s.infl-4)+.5*s.x),6);
+if(s.era>1)to('i',Math.max(0,2+s.infl+.5*(s.infl-4)+.5*s.x),6);
 const inv=Math.max(.08,.2-.002*(s.tax-22)-.003*(s.i-s.infl-2)+(s.laws[4]?.01:0))+s.sp.infra*.005;
 s.K+=(inv*s.y-.05*s.K)/12;
-s.A*=1+(.008+(s.ed-50)*.0001+(s.min[0].skill-3)*.001+(s.rel-50)*.00005-(s.stab<40?.01:0))/12;
+s.A*=1+(ERA[s.era].g+(s.ed-50)*.0001+(s.min[0].skill-3)*.001+(s.rel-50)*.00005-(s.stab<40?.01:0))/12;
 s.y=s.A*Math.pow(s.K,.35)*Math.pow(HL(),.65)*(1+s.x/100);
 s.h.push(s.y);if(s.h.length>13)s.h.shift();
-s.pop*=1+((40-s.ed*.25)-(14-s.hl*.08))/12000;
+s.pop*=1+(s.era<2?(.001+.005*(s.y/s.pop/s.y0-1)+(s.hl-50)*.00004)/12:((40-s.ed*.25)-(14-s.hl*.08))/12000);
 to('ed',Math.min(100,s.sp.edu*12+(s.laws[0]?15:0)),96);
 to('hl',Math.min(100,s.sp.health*13),48);
 to('army',Math.min(100,s.sp.army*14+(s.laws[3]?15:0)+(s.min[1].skill-3)*5),24);
@@ -93,25 +96,25 @@ for(const k of ['ed','hl','army','rel','stab'])s[k]=Math.max(0,Math.min(100,s[k]
 if(g<0)why.push('ركود: الناتج ينكمش');if(s.x>3)why.push('اقتصاد محموم يرفع الأسعار');if(def>6)why.push('تمويل العجز يغذي التضخم');if(s.i-s.infl>4)why.push('فائدة مرتفعة تخنق الاستثمار');
 s.news=why.join('، ')||'الأوضاع مستقرة.';
 if(s.gov!='ملكية'&&s.m%48==0){if(avg(s.cls)<50)return end('🗳️ خسرت الانتخابات');s.news='🎉 فزت بالانتخابات.'}
-const i=E.findIndex((e,i)=>e[1](s)&&s.m-(s.seen[i]??-99)>=12);if(i>=0){s.ev=i;s.seen[i]=s.m}
+const i=E.findIndex((e,i)=>(s.era==3||i!=2)&&(s.era>1||i!=5)&&e[1](s)&&s.m-(s.seen[i]??-99)>=12);if(i>=0){s.ev=i;s.seen[i]=s.m}
 save();draw()}
 function end(t){app.innerHTML=`<section><h1>${t}</h1><p>حكمت ${N(s.m)} شهراً.</p><button id="again">دولة جديدة</button></section>`;again.onclick=()=>{s=null;pick_c=null;V=null;save();start()}}
 const bar=(l,v)=>`<div>${l} ${N(v)}<div class="bar"><i style="width:${v}%"></i></div></div>`;
 const btn=(a,t,c='',d=false)=>`<button data-a="${a}" class="${c}" ${d?'disabled':''}>${t}</button>`;
 function draw(){if(!s)return start();if(s.stab<=0)return end('💥 انقلاب أطاح بك');if(s.debt>s.y*2)return end('💸 أفلست الدولة');
-let h=`<section><h2 id="title"></h2>${s.gov} · الشهر ${N(s.m)}<br>👥 ${F(s.pop/1e6)} مليون<br>الناتج: ${F(s.y)} مليار$<br>النمو ${F(growth())}٪ · البطالة ${F(s.unemp)}٪<br>التضخم ${F(s.infl)}٪ · الدين ${F(s.debt/s.y*100)}٪<br>💰 ${F(s.money)} مليار$<br>الميزانية السنوية: ${F(yearly())}<br>فائدة البنك المركزي ${F(s.i)}٪<br>متوسط العمر ${F(55+s.hl*.3)}<br>📰 <span id="news"></span></section>`;
+let h=`<section><h2 id="title"></h2>${s.gov} · العصر ${ERA[s.era].n} · ${(y=>y<0?N(-y)+' ق.م':y.toLocaleString('ar-EG',{useGrouping:false}))(ERA[s.era].year+Math.floor(s.m/12))}<br>👥 ${F(s.pop/1e6)} مليون<br>الناتج: ${F(s.y)} مليار$<br>النمو ${F(growth())}٪ · البطالة ${F(s.unemp)}٪<br>التضخم ${F(s.infl)}٪ · الدين ${F(s.debt/s.y*100)}٪<br>💰 ${F(s.money)} مليار$<br>الميزانية السنوية: ${F(yearly())}<br>${s.era>1?'فائدة البنك المركزي':'فائدة المقرضين'} ${F(s.i)}٪<br>متوسط العمر ${F(s.era<2?22+s.hl*.2:s.era==2?35+s.hl*.3:55+s.hl*.3)}<br>📰 <span id="news"></span></section>`;
 if(s.ev!=null)h+=`<section><h2>${E[s.ev][0]}</h2><p>${E[s.ev][2]}</p>${E[s.ev][3].map((c,i)=>btn('ev:'+i,c[0])).join('')}</section>`;
 else if(tab==0){h+=`<section>${canvas}${bar(PN(CC(s.cc)[sel]),s.prov[sel])}${btn('build',`طوّر المحافظة (${F(s.y*.004)} مليار) · المستوى ${N(s.lvl[sel])}`,'',s.money<s.y*.004||s.lvl[sel]>=3)}</section><section>${Object.keys(names).map(k=>bar(names[k],k=='happy'?avg(s.cls):s[k])).join('')}</section>`}
 else if(tab==1)h+=s.min.map((m,i)=>`<section class="row"><span class="face">${m.f}</span><div><b>${ROLES[i][0]} ${m.n}</b><br>وزير ${ROLES[i][1]} · كفاءة ${'★'.repeat(m.skill)}${bar('الولاء',m.loy)}${btn('fire:'+i,'أقِله','off')}</div></section>`).join('');
 else if(tab==2)h+=C.map((c,i)=>`<section class="row"><span class="face">${c[0]}</span><div>${bar(c[1],s.cls[i])}<small>«${s.cls[i]<45?c[2]:s.cls[i]<70?'الأمور مقبولة.':'يحيا الرئيس!'}»</small></div></section>`).join('');
-else h+=`<section>الضرائب ${N(s.tax)}٪<input type="range" id="tax" min="5" max="50" value="${s.tax}">${Object.keys(SEC).map(k=>`إنفاق ${SEC[k]} ${N(s.sp[k])}<input type="range" data-s="${k}" min="0" max="8" value="${s.sp[k]}">`).join('')}</section><section><small>النماذج: سولو، أوكن، فيليبس، تايلور.</small></section><section><h3>القوانين</h3>${LAWS.map((l,i)=>btn('law:'+i,(s.laws[i]?'✅ ':'⬜ ')+l[0]+' · '+(l[1]>0?'تكلفة '+F(l[1]/40)+'٪':l[1]<0?'دخل '+F(-l[1]/40)+'٪':'مجاني'),s.laws[i]?'':'off')).join('')}</section>`;
-h+=`${s.ev==null?btn('next','⏭️ الشهر التالي'):''}<nav>${['🗺️ الخريطة','👔 الوزراء','👥 الشعب','📜 القوانين'].map((t,i)=>btn('tab:'+i,t,i==tab?'':'off')).join('')}</nav>`;
+else h+=`<section>الضرائب ${N(s.tax)}٪<input type="range" id="tax" min="5" max="50" value="${s.tax}">${Object.keys(SEC).map(k=>`إنفاق ${SEC[k]} ${N(s.sp[k])}<input type="range" data-s="${k}" min="0" max="8" value="${s.sp[k]}">`).join('')}</section><section><small>النماذج: سولو، أوكن، فيليبس، تايلور.</small></section><section><h3>القوانين</h3>${LAWS.map((l,i)=>!lawOK(i)?'':btn('law:'+i,(s.laws[i]?'✅ ':'⬜ ')+l[0]+' · '+(l[1]>0?'تكلفة '+F(l[1]/40)+'٪':l[1]<0?'دخل '+F(-l[1]/40)+'٪':'مجاني'),s.laws[i]?'':'off')).join('')}</section>`;
+h+=`${s.ev==null?btn('next','⏭️ '+(['السنة التالية','السنة التالية','الربع التالي','الشهر التالي'][s.era])):''}<nav>${['🗺️ الخريطة','👔 الوزراء','👥 الشعب','📜 القوانين'].map((t,i)=>btn('tab:'+i,t,i==tab?'':'off')).join('')}</nav>`;
 app.innerHTML=h;title.textContent=s.name;news.textContent=s.news;
 const cv=document.getElementById('cv');if(cv){const ids=CC(s.cc);worldMap(cv,ids,i=>{const k=ids.indexOf(i);return`hsl(${s.prov[k]*1.2},60%,${k==sel?65:35}%)`},i=>{sel=ids.indexOf(i);draw()})}
 const r=document.getElementById('tax');if(r)r.onchange=()=>{s.tax=+r.value;save();draw()};
 app.querySelectorAll('[data-s]').forEach(e=>e.onchange=()=>{s.sp[e.dataset.s]=+e.value;save();draw()});
 app.querySelectorAll('[data-a]').forEach(e=>e.onclick=()=>act(...e.getAttribute('data-a').split(':')))}
-function act(a,i){i=+i;if(a=='next')return turn();if(a=='tab')tab=i;
+function act(a,i){i=+i;if(a=='next')return next();if(a=='tab')tab=i;
 if(a=='build'){s.money-=s.y*.004;s.K+=s.y*.004;s.lvl[sel]++;s.prov[sel]=clamp(s.prov[sel]+10)}
 if(a=='fire'){s.min[i]=minister()}
 if(a=='law'){s.laws[i]^=1;people(LAWS[i][2].map(v=>s.laws[i]?v:-v))}
