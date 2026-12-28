@@ -15,17 +15,19 @@ const C=c=>S.n[c]??={f:Math.max(1,Math.round(Math.sqrt(stat(c)[1])/4)),man:Math.
 const war=(a,b)=>S.wars.some(w=>w.includes(a)&&w.includes(b)),enemies=c=>S.wars.filter(w=>w.includes(c)).map(w=>w[0]==c?w[1]:w[0]);
 const unit=(c,at,t='inf')=>S.u.push({id:S.id++,c,at,t,org:100,path:[],p:0});
 function mobilize(c){const n=C(c),l=prv(c);if(!l.length||S.u.some(u=>u.c==c))return;const front=l.filter(i=>[...ADJ[i]].some(j=>O[j]!=c));for(let k=0;k<Math.min(16,4+n.f);k++)unit(c,(front.length?front:l)[k*7%(front.length||l.length)],k%5==4?'arm':'inf')}
-function declare(a,b){if(a==b||war(a,b)||S.ally.includes(b)&&a==S.me)return;S.wars.push([a,b]);mobilize(a);mobilize(b);S.log=`⚔️ ${a} تعلن الحرب على ${b}`;if(a==S.me||b==S.me){const e=a==S.me?b:a;S.ally.forEach(x=>{if(!war(x,e)){S.wars.push([x,e]);mobilize(x)}})}}
+function declare(a,b){if(a==b||war(a,b)||S.ally.includes(b)&&a==S.me)return;ver++;S.wars.push([a,b]);mobilize(a);mobilize(b);S.log=`⚔️ ${a} تعلن الحرب على ${b}`;if(a==S.me||b==S.me){const e=a==S.me?b:a;S.ally.forEach(x=>{if(!war(x,e)){S.wars.push([x,e]);mobilize(x)}})}}
 function path(u,to){const prev=new Map([[u.at,null]]),q=[u.at],ok=i=>O[i]==u.c||war(u.c,O[i])||u.c==S.me&&S.ally.includes(O[i]);for(let k=0;k<q.length;k++){const i=q[k];if(i==to){const r=[];for(let j=to;j!=u.at;j=prev.get(j))r.unshift(j);return r}for(const j of ADJ[i])if(!prev.has(j)&&ok(j)){prev.set(j,i);q.push(j)}}return[]}
-function capture(c,i){const old=O[i];O[i]=c;const left=prv(old);if(left.length<=C(old).size*.3){left.forEach(j=>O[j]=c);S.u=S.u.filter(u=>u.c!=old);S.wars=S.wars.filter(w=>!w.includes(old));S.ally=S.ally.filter(x=>x!=old);C(c).f+=Math.ceil(C(old).f/2);S.log=`🏳️ استسلمت ${old} أمام ${c}`}}
-function day(){S.d++;S.pp+=2;
+function capture(c,i){ver++;const old=O[i];O[i]=c;const left=prv(old);if(left.length<=C(old).size*.3){left.forEach(j=>O[j]=c);S.u=S.u.filter(u=>u.c!=old);S.wars=S.wars.filter(w=>!w.includes(old));S.ally=S.ally.filter(x=>x!=old);C(c).f+=Math.ceil(C(old).f/2);S.log=`🏳️ استسلمت ${old} أمام ${c}`}}
+function supply(){const cut=new Set();for(const c of new Set(S.wars.flat())){const own=prv(c);if(!own.length)continue;const seen=new Set([own[0]]),q=[own[0]];for(let k=0;k<q.length;k++)for(const j of ADJ[q[k]])if(!seen.has(j)&&(O[j]==c||c==S.me&&S.ally.includes(O[j]))){seen.add(j);q.push(j)}
+for(const u of S.u)if(u.c==c&&!seen.has(u.at)&&[...ADJ[u.at]].length&&![...ADJ[u.at]].some(j=>seen.has(j)))cut.add(u.id)}S.cut=[...cut]}
+function day(){S.d++;S.pp+=2;if(S.d%5==0){supply();const n=S.cut.length;S.u.forEach(u=>{if(S.cut.includes(u.id))u.org-=12});S.u=S.u.filter(u=>u.org>0);if(n&&S.u.some(u=>u.c==S.me&&S.cut.includes(u.id)))S.log='⚠️ وحدات مقطوعة الإمداد!'}
 for(const c in S.n){const n=S.n[c];if(!prv(c).length)continue;n.ic+=n.f;if(S.d%30==0)n.man+=Math.ceil(stat(c)[0]/4e6);
 if(c!=S.me&&!n.q.length&&enemies(c).length&&S.u.filter(u=>u.c==c).length<24)n.q.push(S.d%3?'inf':'arm');
 const t=n.q[0];if(t&&n.ic>=T[t][4]&&n.man>=10){n.ic-=T[t][4];n.man-=10;n.q.shift();unit(c,prv(c)[0],t)}if(!t)n.ic=Math.min(n.ic,200)}
 if(S.focus&&--S.focus.left<=0){const k=S.focus.k;S.done.push(k);if(k=='ind')C(S.me).f+=4;if(k=='man')C(S.me).man+=Math.ceil(stat(S.me)[0]/5e5);if(k=='dip')S.pp+=100;S.focus=null}
-for(const u of [...S.u]){if(!S.u.includes(u))continue;
-if(u.c!=S.me&&!u.path.length&&S.d%5==u.id%5){const es=enemies(u.c);if(es.length){let b=null,bd=1e18;O.forEach((o,i)=>{if(es.includes(o)){const d=(P[i][0]-P[u.at][0])**2+(P[i][1]-P[u.at][1])**2;if(d<bd){bd=d;b=i}}});if(b!=null)u.path=path(u,b)}}
-const to=u.path[0];if(to==null){u.org=Math.min(100,u.org+5);continue}
+const targets={};for(const u of [...S.u]){if(!S.u.includes(u))continue;
+if(u.c!=S.me&&!u.path.length&&S.d%5==u.id%5){const es=enemies(u.c);if(es.length){let b=null,bd=1e18;for(const i of targets[u.c]??=O.map((o,i)=>es.includes(o)?i:-1).filter(i=>i>=0)){const d=(P[i][0]-P[u.at][0])**2+(P[i][1]-P[u.at][1])**2;if(d<bd){bd=d;b=i}}if(b!=null)u.path=path(u,b)}}
+const to=u.path[0];if(to==null){if(!S.cut?.includes(u.id))u.org=Math.min(100,u.org+5);continue}
 const foe=S.u.filter(v=>v.at==to&&war(u.c,v.c));
 if(foe.length){const v=foe[0],a=T[u.t][1]*(u.c==S.me&&S.done.includes('atk')?1.15:1),d=T[v.t][2]*(v.c==S.me&&S.done.includes('def')?1.15:1);v.org-=a*(.6+Math.random()*.8);u.org-=d*(.5+Math.random()*.8);
 if(v.org<=0){const back=[...ADJ[to]].find(j=>O[j]==v.c&&j!=u.at);if(back!=null){v.at=back;v.org=30;v.path=[]}else S.u=S.u.filter(x=>x!=v)}
@@ -35,15 +37,21 @@ if(S.d%90==0&&Math.random()<.5){const i=Math.random()*O.length|0,a=O[i],j=[...AD
 if(!prv(S.me).length){speed=0;S.log='💀 سقطت دولتك. ابدأ من جديد.'}}
 const hue=c=>[...c].reduce((a,x)=>a*31+x.charCodeAt(0)|0,7)%360;
 const PATHS=g?MAP.map(m=>{const p=new Path2D();for(const r of m[2]){p.moveTo(r[0]*2,r[1]*2);for(let k=2;k<r.length;k+=2)p.lineTo(r[k]*2,r[k+1]*2);p.closePath()}return p}):[];
-function paint(){if(!g)return;cv.width=innerWidth;cv.height=innerHeight;g.translate(V.x,V.y);g.scale(V.z,V.z);g.lineWidth=.8/V.z;g.strokeStyle='#0b1622';
-PATHS.forEach((p,i)=>{const c=O[i]||MAP[i][0];g.fillStyle=i==prov?'#fff':S&&c==S.me?'#c9a227':S&&war(c,S.me)?'#a8323e':S&&S.ally.includes(c)?'#2f8f5b':`hsl(${hue(c)},28%,34%)`;g.fill(p);g.stroke(p)});
+const BB=MAP.map(m=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const r of m[2])for(let k=0;k<r.length;k+=2){a=Math.min(a,r[k]*2);c=Math.max(c,r[k]*2);b=Math.min(b,r[k+1]*2);d=Math.max(d,r[k+1]*2)}return[a,b,c,d]});
+const base=document.createElement('canvas'),bg=base.getContext('2d');let ver=0,B0=null,moving=0;
+function layer(){const key=ver+':'+prov+':'+cv.width+'x'+cv.height;if(B0&&B0.key==key&&(moving||B0.x==V.x&&B0.y==V.y&&B0.z==V.z))return;B0={key,x:V.x,y:V.y,z:V.z};base.width=cv.width;base.height=cv.height;bg.translate(V.x,V.y);bg.scale(V.z,V.z);bg.lineWidth=.8/V.z;bg.strokeStyle='#0b1622';
+const L=-V.x/V.z,U=-V.y/V.z,R=L+cv.width/V.z,D=U+cv.height/V.z,groups={};
+for(let i=0;i<MAP.length;i++){const q=BB[i];if(q[2]<L||q[0]>R||q[3]<U||q[1]>D)continue;const c=O[i]||MAP[i][0],col=i==prov?'#fff':S&&c==S.me?'#c9a227':S&&war(c,S.me)?'#a8323e':S&&S.ally.includes(c)?'#2f8f5b':HUE[c]??=`hsl(${hue(c)},28%,34%)`;bg.fillStyle=col;bg.fill(PATHS[i]);if(V.z>.35)bg.stroke(PATHS[i])}}
+const HUE={};
+function paint(){if(!g)return;if(cv.width!=innerWidth||cv.height!=innerHeight){cv.width=innerWidth;cv.height=innerHeight}layer();g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);const k=V.z/B0.z;g.drawImage(base,V.x-B0.x*k,V.y-B0.y*k,base.width*k,base.height*k);g.setTransform(V.z,0,0,V.z,V.x,V.y);
 if(!S)return;const at={};S.u.forEach(u=>(at[u.at]??=[]).push(u));g.font=`${12/V.z}px sans-serif`;g.textAlign='center';
 for(const i in at){const l=at[i],u=l[0],[x,y]=P[i],w=28/V.z,h=18/V.z;g.fillStyle=u.c==S.me?'#1d4ed8':war(u.c,S.me)?'#7f1d1d':'#333';g.fillRect(x-w/2,y-h/2,w,h);g.strokeStyle=l.some(q=>q.id==sel)?'#0f0':'#fff';g.lineWidth=1.5/V.z;g.strokeRect(x-w/2,y-h/2,w,h);g.fillStyle='#fff';g.fillText(T[u.t][5]+l.length,x,y+4/V.z);
 if(u.path.length&&u.c==S.me){g.beginPath();g.moveTo(x,y);u.path.forEach(j=>g.lineTo(...P[j]));g.strokeStyle='#ffd978';g.stroke()}}}
+const put=(id,x)=>{const e=$(id);if(e._h!==x){e._h=x;e.innerHTML=x}};
 const B=(a,t)=>`<button data-a="${a}">${t}</button>`;
-function ui(){if(!S){$('top').innerHTML='اضغط دولتك لتبدأ. <a href="eco.html">وضع الاقتصاد والعصور</a>';$('bot').innerHTML=B('load','أكمل اللعبة المحفوظة');return}
+function ui(){if(!S){put('top','اضغط دولتك لتبدأ. <a href="eco.html">وضع الاقتصاد والعصور</a>');put('bot',B('load','أكمل اللعبة المحفوظة'));return}
 const n=C(S.me),d=new Date(Date.UTC(2027,0,1+S.d)).toLocaleDateString('ar-EG',{timeZone:'UTC'});
-$('top').innerHTML=`<b>${S.me}</b> · ${d}<br>🏭${n.f} 👥${n.man} ألف ⭐${S.pp} 🪖${S.u.filter(u=>u.c==S.me).length}<br>${['⏸️','▶️','⏩','⏭️'].map((t,i)=>B('spd:'+i,i==speed?'['+t+']':t)).join('')}${B('v:prod','الإنتاج')}${B('v:focus','التركيز')}<br><small>${S.log}</small>`;
+put('top',`<b>${S.me}</b> · ${d}<br>🏭${n.f} 👥${n.man} ألف ⭐${S.pp} 🪖${S.u.filter(u=>u.c==S.me).length}<br>${['⏸️','▶️','⏩','⏭️'].map((t,i)=>B('spd:'+i,i==speed?'['+t+']':t)).join('')}${B('v:prod','الإنتاج')}${B('v:focus','التركيز')}<br><small>${S.log}</small>`);
 let h='';const sq=S.u.filter(u=>u.c==S.me&&u.id==sel)[0];
 if(view=='prod')h=Object.entries(T).map(([k,t])=>B('build:'+k,`${t[0]} (${t[4]})`)).join('')+`<br>الطابور: ${n.q.map(k=>T[k][0]).join('، ')||'فارغ'}`;
 else if(view=='focus')h=S.focus?`جارٍ التنفيذ: ${S.focus.left} يوماً`:FOC.filter(f=>!S.done.includes(f[0])).map(f=>B('focus:'+f[0],f[1])).join('');
@@ -51,10 +59,11 @@ else if(prov!=null){const c=O[prov],mine=S.u.filter(u=>u.c==S.me&&u.at==prov);h=
 if(c!=S.me)h+=war(c,S.me)?B('peace','سلام (⭐50)'):S.ally.includes(c)?'حليفتك':`العلاقات ${C(c).rel} ${B('rel','تحسين (⭐20)')}${B('ally','تحالف (⭐50)')}${B('war','إعلان حرب (⭐50)')}`;
 if(mine.length)h+=`<br>${mine.map(u=>B('sel:'+u.id,`${u.id==sel?'✔️ ':''}${T[u.t][0]} ${Math.round(u.org)}٪`)).join('')}${B('all','اختر الكل')}`}
 if(sq||sel=='all')h+='<br><small>اضغط محافظة للتحرك إليها.</small>';
-$('bot').innerHTML=h||'اضغط محافظة أو وحدة.'}
+put('bot',h||'اضغط محافظة أو وحدة.')}
 function save(){try{localStorage.setItem('ww1',JSON.stringify({S,O}))}catch(e){}}
-const draw=()=>{ui();paint()};
-function newGame(c){O=MAP.map(m=>m[0]);S={me:c,d:0,pp:100,u:[],id:1,n:{},wars:[],ally:[],done:[],focus:null,log:'توليت القيادة.'};mobilize(c);C(c).rel=100;draw()}
+let raf=0;const redraw=()=>{raf||=requestAnimationFrame(()=>{raf=0;paint()})};
+const draw=()=>{ui();redraw()};
+function newGame(c){ver++;O=MAP.map(m=>m[0]);S={me:c,d:0,pp:100,u:[],id:1,n:{},wars:[],ally:[],done:[],focus:null,log:'توليت القيادة.'};mobilize(c);C(c).rel=100;draw()}
 function focusOn(c){const l=MAP.map((m,i)=>i).filter(i=>(O[i]||MAP[i][0])==c),x=l.reduce((a,i)=>a+P[i][0],0)/l.length,y=l.reduce((a,i)=>a+P[i][1],0)/l.length;V.z=.8;V.x=innerWidth/2-x*V.z;V.y=innerHeight/2-y*V.z}
 function tapProv(i){if(!S){newGame(MAP[i][0]);focusOn(S.me);return draw()}
 const movers=sel=='all'?S.u.filter(u=>u.c==S.me&&u.at==prov):S.u.filter(u=>u.id==sel&&u.c==S.me);
@@ -62,7 +71,7 @@ if(movers.length&&i!=movers[0].at){movers.forEach(u=>{u.path=path(u,i);u.p=0});S
 else sel=null;prov=i;view='main';draw()}
 document.body.onclick=e=>{const a=e.target.dataset.a;if(!a)return;const[k,v]=a.split(':');
 if(k=='load'){try{const d=JSON.parse(localStorage.getItem('ww1'));if(d){S=d.S;O=d.O;focusOn(S.me)}}catch(x){}return draw()}
-const c=prov!=null?O[prov]:null,pay=x=>S.pp>=x?(S.pp-=x,true):(S.log='النفوذ لا يكفي.',false);
+ver++;const c=prov!=null?O[prov]:null,pay=x=>S.pp>=x?(S.pp-=x,true):(S.log='النفوذ لا يكفي.',false);
 if(k=='spd')speed=+v;if(k=='v')view=view==v?'main':v;if(k=='build')C(S.me).q.push(v);if(k=='focus')S.focus={k:v,left:70};if(k=='sel')sel=+v;if(k=='all')sel='all';
 if(k=='rel'&&pay(20))C(c).rel=Math.min(100,C(c).rel+20);
 if(k=='ally'){if(C(c).rel<60)S.log='العلاقات أقل من ٦٠.';else if(pay(50)){S.ally.push(c);mobilize(c)}}
@@ -71,9 +80,9 @@ if(k=='peace'&&pay(50))S.wars=S.wars.filter(w=>!(w.includes(S.me)&&w.includes(c)
 save();draw()};
 const pts=new Map();let moved=0;
 cv.onpointerdown=e=>{if(!pts.size)moved=0;pts.set(e.pointerId,[e.clientX,e.clientY])};
-cv.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];if(pts.size==1){V.x+=n[0]-o[0];V.y+=n[1]-o[1]}else{const t=[...pts].find(p=>p[0]!=e.pointerId)[1],f=Math.hypot(n[0]-t[0],n[1]-t[1])/(Math.hypot(o[0]-t[0],o[1]-t[1])||1);V.x=t[0]-(t[0]-V.x)*f;V.y=t[1]-(t[1]-V.y)*f;V.z*=f;moved=99}moved+=Math.abs(n[0]-o[0])+Math.abs(n[1]-o[1]);pts.set(e.pointerId,n);paint()};
+cv.onpointermove=e=>{const o=pts.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];if(pts.size==1){V.x+=n[0]-o[0];V.y+=n[1]-o[1]}else{const t=[...pts].find(p=>p[0]!=e.pointerId)[1],f=Math.hypot(n[0]-t[0],n[1]-t[1])/(Math.hypot(o[0]-t[0],o[1]-t[1])||1);V.x=t[0]-(t[0]-V.x)*f;V.y=t[1]-(t[1]-V.y)*f;V.z*=f;moved=99}moved+=Math.abs(n[0]-o[0])+Math.abs(n[1]-o[1]);pts.set(e.pointerId,n);moving=1;redraw()};
 cv.onpointercancel=e=>pts.delete(e.pointerId);
-cv.onpointerup=e=>{pts.delete(e.pointerId);if(moved>10||pts.size||!g)return;g.setTransform(1,0,0,1,0,0);const X=(e.clientX-V.x)/V.z,Y=(e.clientY-V.y)/V.z,i=PATHS.findIndex(p=>g.isPointInPath(p,X,Y));if(i>=0)tapProv(i)};
+cv.onpointerup=e=>{pts.delete(e.pointerId);if(!pts.size&&moving){moving=0;redraw()}if(moved>10||pts.size||!g)return;g.setTransform(1,0,0,1,0,0);const X=(e.clientX-V.x)/V.z,Y=(e.clientY-V.y)/V.z,i=PATHS.findIndex(p=>g.isPointInPath(p,X,Y));if(i>=0)tapProv(i)};
 let t=0;setInterval(()=>{if(!S||!speed)return;if(++t%[0,8,3,1][speed])return;day();if(S.d%30==0)save();draw()},150);
 V.z=innerWidth/7200||.2;V.y=innerHeight/4;V.x=innerWidth/2;draw();
 </script></body></html>
