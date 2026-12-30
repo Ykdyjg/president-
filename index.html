@@ -33,13 +33,21 @@ function supply(){const cut=new Set();for(const c of new Set(S.wars.flat())){con
 for(const u of S.u)if(u.c==c&&!seen.has(u.at)&&[...ADJ[u.at]].length&&![...ADJ[u.at]].some(j=>seen.has(j))&&!(C(c).ship&&COAST[u.at]))cut.add(u.id)}S.cut=[...cut]}
 function naval(){for(const[a,b]of S.wars){const A=C(a),Z=C(b),x=A.ship||0,y=Z.ship||0;if(x&&y){const l=Math.random()<x/(x+y)?Z:A;l.ship--;if(a==S.me||b==S.me)S.log='معركة بحرية: غرق أسطول '+(l==A?a:b)}}}
 const need=u=>{const to=u.path[0];return ADJ[u.at].has(to)?Math.max(T[u.t][3],u.sp||0):5+Math.round(Math.hypot(P[to][0]-P[u.at][0],P[to][1]-P[u.at][1])/160)};
-function day(){S.occ??={};S.d++;S.pp+=2;if(S.d%20==0)naval();if(!S.won&&prv(S.me).length>=O.length*.25){S.won=1;speed=0;S.log='النصر! سيطرت على ربع العالم.'}if(S.d%5==0){supply();const n=S.cut.length;S.u.forEach(u=>{if(S.cut.includes(u.id))u.org=Math.max(8,u.org-6)});if(n&&S.u.some(u=>u.c==S.me&&S.cut.includes(u.id)))S.log='⚠️ وحدات مقطوعة الإمداد!'}
+const losing=()=>enemies(S.me).find(c=>prv(c).length<C(c).size*.6);
+const EV=[
+['العدو يطلب الهدنة',()=>losing(),[['اقبل الهدنة',()=>{const e=losing();S.wars=S.wars.filter(w=>!(w.includes(S.me)&&w.includes(e)));S.pp+=80;ver++}],['واصل القتال',()=>S.pp+=20]]],
+['احتجاجات ضد الحرب',()=>enemies(S.me).length,[['خطاب للأمة (٦٠ نفوذ)',()=>S.pp=Math.max(0,S.pp-60)],['تجاهلها',()=>C(S.me).man=Math.ceil(C(S.me).man*.85)]]],
+['طفرة صناعية',()=>!enemies(S.me).length,[['مصانع مدنية: +٢',()=>C(S.me).f+=2],['سرب طيران جديد',()=>C(S.me).air++]]],
+['عرض سلاح أجنبي',()=>1,[['اشترِ دبابتين (١٠٠ نفوذ)',()=>{if(S.pp>=100){S.pp-=100;unit(S.me,prv(S.me)[0],'arm');unit(S.me,prv(S.me)[0],'arm')}else S.log='النفوذ لا يكفي.'}],['ارفض العرض',()=>S.pp+=30]]],
+['متطوعون للجيش',()=>1,[['درّبهم: فرقتان',()=>{for(let k=0;k<2;k++)unit(S.me,prv(S.me)[0])}],['أبقهم احتياطاً',()=>C(S.me).man+=50]]]];
+function coalition(b){const near=[...new Set(prv(b).flatMap(i=>[...ADJ[i]]).map(j=>O[j]))];for(const x of near)if(x!=S.me&&x!=b&&!S.ally.includes(x)&&C(x).rel<20&&Math.random()<.25){S.wars.push([x,S.me]);mobilize(x);S.log=`${x} تنضم للدفاع عن ${b}`}}
+function day(){if(S.d%45==44&&S.ev==null){const n=S.evn=(S.evn||0)+1;for(let k=0;k<EV.length;k++){const i=(n+k)%EV.length;if(EV[i][1]()){S.ev=i;speed=0;break}}}S.occ??={};S.d++;S.pp+=2;if(S.d%20==0)naval();if(!S.won&&prv(S.me).length>=O.length*.25){S.won=1;speed=0;S.log='النصر! سيطرت على ربع العالم.'}if(S.d%5==0){supply();const n=S.cut.length;S.u.forEach(u=>{if(S.cut.includes(u.id))u.org=Math.max(8,u.org-6)});if(n&&S.u.some(u=>u.c==S.me&&S.cut.includes(u.id)))S.log='⚠️ وحدات مقطوعة الإمداد!'}
 for(const c in S.n){const n=S.n[c];if(!prv(c).length)continue;n.ic+=n.f;if(S.d%30==0)n.man+=Math.ceil(stat(c)[0]/4e6);
 if(c!=S.me&&!n.q.length&&enemies(c).length&&S.u.filter(u=>u.c==c).length<24)n.q.push(['inf','inf','arm','air','inf','art','ship'][S.d%7]);
 const t=n.q[0];if(t&&n.ic>=T[t][4]&&n.man>=10){n.ic-=T[t][4];n.man-=10;n.q.shift();if(t=='air'||t=='ship')n[t]=(n[t]||0)+1;else unit(c,prv(c)[0],t)}if(!t)n.ic=Math.min(n.ic,200)}
 if(S.focus&&--S.focus.left<=0){const k=S.focus.k;S.done.push(k);if(k=='ind')C(S.me).f+=4;if(k=='man')C(S.me).man+=Math.ceil(stat(S.me)[0]/5e5);if(k=='dip')S.pp+=100;S.focus=null}
 const targets={};for(const u of [...S.u]){if(!S.u.includes(u))continue;
-if(u.c!=S.me&&!u.path.length&&S.d%5==u.id%5){const es=enemies(u.c);if(es.length){let b=null,bd=1e18;for(const i of targets[u.c]??=O.map((o,i)=>es.includes(o)?i:-1).filter(i=>i>=0)){const d=(P[i][0]-P[u.at][0])**2+(P[i][1]-P[u.at][1])**2;if(d<bd){bd=d;b=i}}if(b!=null)u.path=path(u,b)}}
+if(u.c!=S.me&&!u.path.length&&S.d%5==u.id%5){const es=enemies(u.c);if(es.length){let b=null,bd=1e18;for(const i of targets[u.c]??=O.map((o,i)=>es.includes(o)?i:-1).filter(i=>i>=0)){const d=(P[i][0]-P[u.at][0])**2+(P[i][1]-P[u.at][1])**2+(S.u.some(v=>v.at==i&&war(u.c,v.c))?250000:0);if(d<bd){bd=d;b=i}}if(b!=null)u.path=path(u,b)}}
 if(war(u.c,O[u.at])){const k=u.at;S.occ[k]=(S.occ[k]||0)+(u.t=='arm'?1.5:1);if(S.occ[k]>=6){delete S.occ[k];capture(u.c,k)}continue}
 const to=u.path[0];if(to==null){if(!S.cut?.includes(u.id))u.org=Math.min(100,u.org+5);continue}
 const sea=!ADJ[u.at].has(to),air=(a,b)=>{const x=S.n[a]?.air||0,y=S.n[b]?.air||0;return 1+.3*(x-y)/(x+y+1)};
@@ -81,7 +89,8 @@ function ui(){if(!S){put('top','<h3>قادة العالم</h3>اضغط دولت�
 const n=C(S.me),d=new Date(Date.UTC(2027,0,1+S.d)).toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
 put('top',`<div class="head"><h3>${S.me}<small>${d}</small></h3><div class="seg">${['pause','play','fast','max'].map((k,i)=>B('spd:'+i,I(k),i==speed?'on':'')).join('')}</div></div><div class="chips">${chip('fac',n.f,'مصانع')}${chip('man',n.man,'ألف مجند')}${chip('pp',S.pp,'نفوذ')}${chip('inf',S.u.filter(u=>u.c==S.me).length,'فرق')}${chip('air',n.air||0,'أسراب')}${chip('ship',n.ship||0,'أساطيل')}</div><div class="log">${S.log.replace(/[\p{Extended_Pictographic}\uFE0F]/gu,'')}</div>`);
 let h='';const sq=S.u.some(u=>u.c==S.me&&u.id==sel);
-if(view=='prod')h=`<h4>خط الإنتاج</h4><div class="grid">${Object.entries(T).map(([k,t])=>B('build:'+k,`${I(k)}<b>${t[0]}</b><i>${t[4]} نقطة</i>`,'card')).join('')}</div><i>الطابور: ${n.q.map(k=>T[k][0]).join('، ')||'فارغ'}</i>`;
+if(S.ev!=null)h=`<h4>${EV[S.ev][0]}</h4>${EV[S.ev][2].map((o,i)=>B('ev:'+i,o[0],'wide')).join('')}`;
+else if(view=='prod')h=`<h4>خط الإنتاج</h4><div class="grid">${Object.entries(T).map(([k,t])=>B('build:'+k,`${I(k)}<b>${t[0]}</b><i>${t[4]} نقطة</i>`,'card')).join('')}</div><i>الطابور: ${n.q.map(k=>T[k][0]).join('، ')||'فارغ'}</i>`;
 else if(view=='focus')h=`<h4>التركيز الوطني</h4>`+(S.focus?`<div class="meter"><u style="width:${100-S.focus.left/.7}%"></u></div><i>متبقٍ ${S.focus.left} يوماً</i>`:FOC.filter(f=>!S.done.includes(f[0])).map(f=>B('focus:'+f[0],I('focus')+f[1],'wide')).join(''));
 else if(view=='war'){const es=enemies(S.me),count=(c,k)=>S.u.filter(u=>u.c==c&&(!k||u.t==k)).length;
 h='<h4>تقرير الحرب</h4>'+(es.length?es.map(c=>{const n=C(c),lost=n.size-prv(c).length;return`<div class="chip"><b>${c}</b><i>فرق ${count(c)} · دبابات ${count(c,'arm')} · أسراب ${n.air||0} · أساطيل ${n.ship||0} · خسر ${Math.max(0,lost)} من ${n.size}</i></div>`}).join(''):'<i>لا حروب حالياً.</i>')+`<i>سيطرتك: ${prv(S.me).length} محافظة · هدف النصر: ${Math.ceil(O.length*.25)}</i>`}
@@ -106,7 +115,7 @@ ver++;const c=prov!=null?O[prov]:null,pay=x=>S.pp>=x?(S.pp-=x,true):(S.log='ال
 if(k=='spd')speed=+v;if(k=='v'){view=v=='map'||view==v?'main':v;if(v=='map')prov=null}if(k=='build')C(S.me).q.push(v);if(k=='focus')S.focus={k:v,left:70};if(k=='sel')sel=+v;if(k=='all')sel='all';
 if(k=='rel'&&pay(20))C(c).rel=Math.min(100,C(c).rel+20);
 if(k=='ally'){if(C(c).rel<60)S.log='العلاقات أقل من ٦٠.';else if(pay(50)){S.ally.push(c);mobilize(c)}}
-if(k=='war'&&pay(50))declare(S.me,c);
+if(k=='war'&&pay(50)){declare(S.me,c);coalition(c)}if(k=='ev'){const i=S.ev;S.ev=null;EV[i][2][+v][1]()}
 if(k=='save')S.log='حُفظت اللعبة.';if(k=='new'){if(S.ask){S=null;O=[];prov=sel=null;view='main';speed=0;return draw()}S.ask=1}else delete S.ask;
 if(k=='peace'&&pay(50))S.wars=S.wars.filter(w=>!(w.includes(S.me)&&w.includes(c)));
 save();draw()};
