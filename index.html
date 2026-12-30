@@ -9,7 +9,7 @@ button.on{background:linear-gradient(#b99a55,#7a6230);color:#111}button.on i{col
 .chips{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin:5px 0}.chip{display:flex;gap:5px;align-items:center;background:#0008;border:1px solid #fff2;padding:3px 6px;color:#f1d58a}.chip svg{width:14px;height:14px}.chip b{color:#fff}
 .log{border-inline-start:3px solid #b99a55;padding-inline-start:6px}
 .body{max-height:26vh;overflow:auto}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:4px 0}.card{flex-direction:column;gap:2px;margin:0;width:100%}.wide{width:100%;margin:2px 0}
-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:4px}nav button{flex-direction:column;gap:1px;margin:0}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:4px}nav button{flex-direction:column;gap:1px;margin:0}
 .meter{width:100%;height:5px;background:#000a}.meter u{display:block;height:100%;background:#4ade80}
 #bot{max-height:none}</style></head><body>
 <canvas id="cv"></canvas><div id="top"></div><div id="bot"></div><script src="map.js"></script><script>
@@ -41,8 +41,11 @@ const EV=[
 ['عرض سلاح أجنبي',()=>1,[['اشترِ دبابتين (١٠٠ نفوذ)',()=>{if(S.pp>=100){S.pp-=100;unit(S.me,prv(S.me)[0],'arm');unit(S.me,prv(S.me)[0],'arm')}else S.log='النفوذ لا يكفي.'}],['ارفض العرض',()=>S.pp+=30]]],
 ['متطوعون للجيش',()=>1,[['درّبهم: فرقتان',()=>{for(let k=0;k<2;k++)unit(S.me,prv(S.me)[0])}],['أبقهم احتياطاً',()=>C(S.me).man+=50]]]];
 function coalition(b){const near=[...new Set(prv(b).flatMap(i=>[...ADJ[i]]).map(j=>O[j]))];for(const x of near)if(x!=S.me&&x!=b&&!S.ally.includes(x)&&C(x).rel<20&&Math.random()<.25){S.wars.push([x,S.me]);mobilize(x);S.log=`${x} تنضم للدفاع عن ${b}`}}
-function day(){if(S.d%45==44&&S.ev==null){const n=S.evn=(S.evn||0)+1;for(let k=0;k<EV.length;k++){const i=(n+k)%EV.length;if(EV[i][1]()){S.ev=i;speed=0;break}}}S.occ??={};S.d++;S.pp+=2;if(S.d%20==0)naval();if(!S.won&&prv(S.me).length>=O.length*.25){S.won=1;speed=0;S.log='النصر! سيطرت على ربع العالم.'}if(S.d%5==0){supply();const n=S.cut.length;S.u.forEach(u=>{if(S.cut.includes(u.id))u.org=Math.max(8,u.org-6)});if(n&&S.u.some(u=>u.c==S.me&&S.cut.includes(u.id)))S.log='⚠️ وحدات مقطوعة الإمداد!'}
-for(const c in S.n){const n=S.n[c];if(!prv(c).length)continue;n.ic+=n.f;if(S.d%30==0)n.man+=Math.ceil(stat(c)[0]/4e6);
+const TECH={inf:'أسلحة المشاة',arm:'الدروع',art:'المدفعية',air:'الطيران',ind:'الصناعة'};
+const lv=k=>(S.tech||{})[k]||0,cost=k=>90+60*lv(k);
+const boost=u=>u.c==S.me?1+.12*lv(u.t):1+Math.min(.3,S.d/5000);
+function day(){if(S.res&&--S.res.left<=0){(S.tech??={})[S.res.k]=lv(S.res.k)+1;S.log='اكتمل بحث: '+TECH[S.res.k];S.res=null}if(S.d%45==44&&S.ev==null){const n=S.evn=(S.evn||0)+1;for(let k=0;k<EV.length;k++){const i=(n+k)%EV.length;if(EV[i][1]()){S.ev=i;speed=0;break}}}S.occ??={};S.d++;S.pp+=2;if(S.d%20==0)naval();if(!S.won&&prv(S.me).length>=O.length*.25){S.won=1;speed=0;S.log='النصر! سيطرت على ربع العالم.'}if(S.d%5==0){supply();const n=S.cut.length;S.u.forEach(u=>{if(S.cut.includes(u.id))u.org=Math.max(8,u.org-6)});if(n&&S.u.some(u=>u.c==S.me&&S.cut.includes(u.id)))S.log='⚠️ وحدات مقطوعة الإمداد!'}
+for(const c in S.n){const n=S.n[c];if(!prv(c).length)continue;n.ic+=n.f*(c==S.me?1+.1*lv('ind'):1);if(S.d%30==0)n.man+=Math.ceil(stat(c)[0]/4e6);
 if(c!=S.me&&!n.q.length&&enemies(c).length&&S.u.filter(u=>u.c==c).length<24)n.q.push(['inf','inf','arm','air','inf','art','ship'][S.d%7]);
 const t=n.q[0];if(t&&n.ic>=T[t][4]&&n.man>=10){n.ic-=T[t][4];n.man-=10;n.q.shift();if(t=='air'||t=='ship')n[t]=(n[t]||0)+1;else unit(c,prv(c)[0],t)}if(!t)n.ic=Math.min(n.ic,200)}
 if(S.focus&&--S.focus.left<=0){const k=S.focus.k;S.done.push(k);if(k=='ind')C(S.me).f+=4;if(k=='man')C(S.me).man+=Math.ceil(stat(S.me)[0]/5e5);if(k=='dip')S.pp+=100;S.focus=null}
@@ -52,7 +55,7 @@ if(war(u.c,O[u.at])){const k=u.at;S.occ[k]=(S.occ[k]||0)+(u.t=='arm'?1.5:1);if(S
 const to=u.path[0];if(to==null){if(!S.cut?.includes(u.id))u.org=Math.min(100,u.org+5);continue}
 const sea=!ADJ[u.at].has(to),air=(a,b)=>{const x=S.n[a]?.air||0,y=S.n[b]?.air||0;return 1+.3*(x-y)/(x+y+1)};
 const foe=S.u.filter(v=>v.at==to&&war(u.c,v.c));
-if(foe.length){const v=foe[0],a=T[u.t][1]*(u.c==S.me&&S.done.includes('atk')?1.15:1),d=T[v.t][2]*(v.c==S.me&&S.done.includes('def')?1.15:1);v.org-=a*air(u.c,v.c)*(sea?.6:1)*(.6+Math.random()*.8);u.org-=d*air(v.c,u.c)*(.5+Math.random()*.8);
+if(foe.length){const v=foe[0],a=T[u.t][1]*(u.c==S.me&&S.done.includes('atk')?1.15:1),d=T[v.t][2]*(v.c==S.me&&S.done.includes('def')?1.15:1);v.org-=a*boost(u)/boost(v)*air(u.c,v.c)*(u.c==S.me?1+.05*lv('air'):1)*(sea?.6:1)*(.6+Math.random()*.8);u.org-=d*boost(v)/boost(u)*air(v.c,u.c)*(.5+Math.random()*.8);
 if(v.org<=0){const back=[...ADJ[to]].find(j=>O[j]==v.c&&j!=u.at);if(back!=null){v.at=back;v.org=30;v.path=[]}else S.u=S.u.filter(x=>x!=v)}
 if(u.org<=10){u.path=[];u.org=Math.max(5,u.org)}}
 else if(++u.p>=need(u)){u.p=0;u.at=u.path.shift();}}
@@ -95,11 +98,12 @@ else if(view=='focus')h=`<h4>التركيز الوطني</h4>`+(S.focus?`<div cl
 else if(view=='war'){const es=enemies(S.me),count=(c,k)=>S.u.filter(u=>u.c==c&&(!k||u.t==k)).length;
 h='<h4>تقرير الحرب</h4>'+(es.length?es.map(c=>{const n=C(c),lost=n.size-prv(c).length;return`<div class="chip"><b>${c}</b><i>فرق ${count(c)} · دبابات ${count(c,'arm')} · أسراب ${n.air||0} · أساطيل ${n.ship||0} · خسر ${Math.max(0,lost)} من ${n.size}</i></div>`}).join(''):'<i>لا حروب حالياً.</i>')+`<i>سيطرتك: ${prv(S.me).length} محافظة · هدف النصر: ${Math.ceil(O.length*.25)}</i>`}
 else if(view=='menu')h=`<h4>القائمة</h4>${B('save',I('load')+'حفظ اللعبة','wide')}${B('new',I('war')+(S.ask?'اضغط للتأكيد':'لعبة جديدة'),'wide danger')}<a href="eco.html">وضع الاقتصاد والعصور</a>`;
+else if(view=='tech')h='<h4>البحث العلمي</h4>'+(S.res?`<i>${TECH[S.res.k]}: متبقٍ ${S.res.left} يوماً</i><div class="meter"><u style="width:${100-S.res.left/cost(S.res.k)*100}%"></u></div>`:'')+`<div class="grid">${Object.entries(TECH).map(([k,n])=>B('res:'+k,`${I(k=='ind'?'fac':k)}<b>${n}</b><i>مستوى ${lv(k)}/3${lv(k)<3?' · '+cost(k)+' يوم':''}</i>`,'card'+(S.res?.k==k?' on':''))).join('')}</div>`;
 else if(prov!=null){const c=O[prov],mine=S.u.filter(u=>u.c==S.me&&u.at==prov);h=`<h4>${MAP[prov][1]}<small>${c}</small></h4>`;
 if(c!=S.me)h+=war(c,S.me)?B('peace',I('peace')+'عرض السلام · ٥٠','wide'):S.ally.includes(c)?'<i>دولة حليفة</i>':`<i>العلاقات: ${C(c).rel}</i><div class="grid">${B('rel',I('rel')+'<b>تحسين</b><i>٢٠ نفوذ</i>','card')}${B('ally',I('peace')+'<b>تحالف</b><i>٥٠ نفوذ</i>','card')}${B('war',I('war')+'<b>حرب</b><i>٥٠ نفوذ</i>','card danger')}</div>`;
 if(mine.length)h+=`<div class="grid">${mine.map(u=>B('sel:'+u.id,`${I(u.t)}<b>${T[u.t][0]}</b><div class="meter"><u style="width:${u.org}%"></u></div>`,'card'+(u.id==sel||sel=='all'?' on':''))).join('')}</div>${B('all','تحديد الكل','wide')}`}
 if(sq||sel=='all')h+='<i>اضغط محافظة للتحرك إليها.</i>';
-put('bot',(h?`<div class="body">${h}</div>`:'')+`<nav>${B('v:map',I('map')+'الخريطة',view=='main'?'on':'')}${B('v:prod',I('prod')+'الإنتاج',view=='prod'?'on':'')}${B('v:focus',I('focus')+'التركيز',view=='focus'?'on':'')}${B('v:war',I('war')+'الحرب',view=='war'?'on':'')}${B('v:menu',I('menu')+'القائمة',view=='menu'?'on':'')}</nav>`)}
+put('bot',(h?`<div class="body">${h}</div>`:'')+`<nav>${B('v:map',I('map')+'الخريطة',view=='main'?'on':'')}${B('v:prod',I('prod')+'الإنتاج',view=='prod'?'on':'')}${B('v:focus',I('focus')+'التركيز',view=='focus'?'on':'')}${B('v:tech',I('pp')+'البحث',view=='tech'?'on':'')}${B('v:war',I('war')+'الحرب',view=='war'?'on':'')}${B('v:menu',I('menu')+'القائمة',view=='menu'?'on':'')}</nav>`)}
 function save(){try{localStorage.setItem('ww1',JSON.stringify({S,O}))}catch(e){}}
 let raf=0;const redraw=()=>{raf||=requestAnimationFrame(()=>{raf=0;paint()})};
 const draw=()=>{ui();redraw()};
@@ -112,7 +116,7 @@ else sel=S.u.some(u=>u.c==S.me&&u.at==i)?'all':null;prov=i;view='main';draw()}
 document.body.onclick=e=>{const a=e.target.closest('[data-a]')?.dataset.a;if(!a)return;const[k,v]=a.split(':');
 if(k=='load'){try{const d=JSON.parse(localStorage.getItem('ww1'));if(d){S=d.S;O=d.O;focusOn(S.me)}}catch(x){}return draw()}
 ver++;const c=prov!=null?O[prov]:null,pay=x=>S.pp>=x?(S.pp-=x,true):(S.log='النفوذ لا يكفي.',false);
-if(k=='spd')speed=+v;if(k=='v'){view=v=='map'||view==v?'main':v;if(v=='map')prov=null}if(k=='build')C(S.me).q.push(v);if(k=='focus')S.focus={k:v,left:70};if(k=='sel')sel=+v;if(k=='all')sel='all';
+if(k=='spd')speed=+v;if(k=='v'){view=v=='map'||view==v?'main':v;if(v=='map')prov=null}if(k=='build')C(S.me).q.push(v);if(k=='focus')S.focus={k:v,left:70};if(k=='res'){if(S.res)S.log='بحث آخر جارٍ.';else if(lv(v)<3)S.res={k:v,left:cost(v)}}if(k=='sel')sel=+v;if(k=='all')sel='all';
 if(k=='rel'&&pay(20))C(c).rel=Math.min(100,C(c).rel+20);
 if(k=='ally'){if(C(c).rel<60)S.log='العلاقات أقل من ٦٠.';else if(pay(50)){S.ally.push(c);mobilize(c)}}
 if(k=='war'&&pay(50)){declare(S.me,c);coalition(c)}if(k=='ev'){const i=S.ev;S.ev=null;EV[i][2][+v][1]()}
